@@ -68,6 +68,37 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-ra
 .mtx{display:grid;grid-template-columns:40px 1fr 1fr;grid-template-rows:1fr 1fr 34px;gap:4px;max-width:420px;height:260px;margin:10px 0}
 .mtx div{border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:14px;padding:6px}
 .ax{writing-mode:vertical-rl;transform:rotate(180deg);color:var(--sub)}
+.gmenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.gmenu button{text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;font:inherit;color:inherit}
+.gmenu button:hover{border-color:var(--brand)}
+.gmenu b{display:block;font-size:17px;color:var(--brand)}
+.gmenu small{color:var(--sub);font-size:13px}
+.gbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.gbar .score{font-weight:700;color:var(--brand)}
+.gcard{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:15px;line-height:1.4;min-height:44px}
+.gcard.sel{border-color:var(--brand);background:var(--brand2)}
+.gcard.ok{border-color:var(--ok);background:var(--okbg);cursor:default}
+.gcard.bad{animation:shake .35s;border-color:var(--bad);background:var(--badbg)}
+.gcard.dragging{position:relative;z-index:50;box-shadow:0 8px 20px rgba(0,0,0,.2);cursor:grabbing}
+.gcard.gone{visibility:hidden}
+.zone{border:2px dashed var(--line);border-radius:12px;padding:10px;min-height:64px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.zone.col{flex-direction:column;flex-wrap:nowrap}
+.zone.hl{border-color:var(--brand);background:var(--brand2)}
+.zone h4{margin:0 0 4px;width:100%;font-size:15px;color:var(--brand)}
+.bks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,180px),1fr));gap:10px;margin-bottom:12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,150px),1fr));gap:8px}
+.mcard{min-height:96px;border-radius:10px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:14px;cursor:pointer;background:#fff;user-select:none}
+.mcard.back{background:var(--brand);color:#fff;font-size:26px;border-color:var(--brand)}
+.mcard.ok{background:var(--okbg);border-color:var(--ok);cursor:default}
+.flash{min-height:220px;border:2px solid var(--brand);border-radius:14px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;font-size:18px;text-align:center;cursor:pointer;padding:20px;background:#fff}
+.flash.ans{background:var(--brand2)}
+.tbar{height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+.tbar div{height:100%;background:var(--star);transition:width 1s linear}
+.win{background:var(--okbg);border:2px solid var(--ok);border-radius:12px;padding:14px;margin:12px 0}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.gcard.bad{animation:none}.tbar div{transition:none}}
+@media (max-width:600px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.gcard{font-size:14px;padding:8px}}
 </style>
 </head>
 <body>
@@ -79,6 +110,7 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-ra
   <button data-t="points">시험 포인트</button>
   <button data-t="prof">교수님 필기·서술형</button>
   <button data-t="quiz">퀴즈</button>
+  <button data-t="game">게임</button>
  </nav>
 </header>
 <main>
@@ -261,6 +293,25 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-ra
   </div>
  </div>
  <div id="quizRun" class="hide"></div>
+</section>
+
+<!-- GAME -->
+<section id="t-game" class="hide">
+ <div class="card" id="gHome">
+  <h2>게임으로 외우기</h2>
+  <p class="sub">카드는 끌어다 놓거나(드래그) 눌러서 옮길 수 있어요. 틀리면 카드가 흔들리고 제자리로 돌아갑니다.</p>
+  <div class="row" style="margin:10px 0 14px"><label class="ck">범위 <select id="gWeek"><option value="all">전체</option><option value="0">교수님 필기·종합</option><option value="1">1차·9주</option><option value="2">2차·10주</option><option value="3">3차·11주</option><option value="4">4차·12주</option><option value="5">5차·13주</option><option value="6">6차·14주</option><option value="7">7차·15주</option></select></label></div>
+  <div class="gmenu">
+   <button data-g="match"><b>짝 맞추기</b><small>용어와 뜻을 연결하기. 기록 시간 도전</small></button>
+   <button data-g="seq"><b>순서 맞추기</b><small>단계 카드를 올바른 순서로 옮기기</small></button>
+   <button data-g="sort"><b>분류하기</b><small>카드를 알맞은 바구니로 옮기기</small></button>
+   <button data-g="mem"><b>카드 뒤집기</b><small>뒤집힌 카드에서 용어–뜻 짝 찾기</small></button>
+   <button data-g="flash"><b>플래시카드</b><small>앞면 보고 떠올린 뒤 뒤집어 확인</small></button>
+   <button data-g="speed"><b>60초 스피드 퀴즈</b><small>객관식을 60초 동안 최대한 많이</small></button>
+  </div>
+  <div id="gRec" class="sub" style="margin-top:12px"></div>
+ </div>
+ <div id="gPlay" class="card hide"></div>
 </section>
 </main>
 
@@ -666,6 +717,127 @@ const WEEKS = [
  ]}
 ];
 
+// ===== 게임 데이터 (강의교재·필기·퀴즈 내용에서만 뽑음) =====
+// 순서 맞추기: [주차(0=필기), 제목, [정답 순서...], 별표]
+const SEQ = [
+[0,'교수님 판서: 컨설팅 수행 단계',['현황진단','이슈정의','원인분석','개선방안 설계','실행계획 수립','실행·변화관리'],1],
+[0,'교수님 판서: 문제해결 큰 흐름',['문제정의','문제구조화','문제해결'],1],
+[0,'교수님 필기: 문제 → 원인 → 해결',['이슈정의(문제)','근본원인(Root Cause)','개선과제(해결)'],1],
+[4,'Fact에서 개선과제까지 5단계',['Fact (무슨 일?)','Finding (무엇을 발견?)','Issue (무엇을 해결?)','Root Cause (왜?)','Initiative (무엇을 개선?)'],1],
+[1,'컨설팅 핵심 4단계',['Problem','Analysis','Solution','Execution'],0],
+[1,'컨설팅 9단계 Flow',['문제 인식','문제 정의','구조화','가설','분석','원인 도출','해결안','실행계획','보고'],1],
+[1,'컨설팅 8단계 프레임워크',['Problem','Structure','Hypothesis','Analysis','Insight','Solution','Execution','Communication'],1],
+[1,'As-Is에서 Initiative까지',['As-Is (현재)','To-Be (목표)','Gap (차이)','Initiative (실행과제)'],1],
+[2,'정방향 실행 순서',['이해','정의','구조화','해결'],0],
+[2,'이슈트리 작성 단계',['최상위 이슈 설정','가지 분해 (2~4개)','가설 부여·우선순위'],1],
+[3,'가설 기반 분석설계 절차',['가설 확인','분석 질문 도출','필요 데이터·소스 파악','분석방법·우선순위 결정'],1],
+[3,'Work Plan 한 줄의 칸 순서',['Issue','Hypothesis','Analysis','Data','Output'],1],
+[4,'인터뷰 질문 7영역',['업무현황','절차','협업','문제점','원인','시스템','개선요구'],0],
+[4,'인터뷰 진행 순서',['준비','진행','기록·정리'],0],
+[5,'해결방안이 나오는 흐름',['근본 원인','해결방향 (무엇을 바꿀까)','해결방안 (구체적 수단)'],1],
+[5,'아이디어 수렴 순서',['비슷한 것끼리 묶기','기준으로 평가 (효과·실행 용이성)','후보 선정 (2~3개)'],1],
+[5,'해결방안 발표 순서',['결론','근거','효과·요청'],0],
+[6,'평가기준 설정 순서',['기준 선택','가중치','척도 정의'],1],
+[6,'매트릭스 작성 순서',['축 점수 산출','기준선 긋기 (효과 4, 용이성 3.5)','대안 배치'],0],
+[6,'대안 선택 절차',['필수 기준으로 거르기','가중 점수로 비교','동점 규칙 적용'],1],
+[7,'실행과제 계층',['개선과제 (Initiative)','세부과제 (Task)','실행 활동 (Action)'],1],
+[7,'Roadmap 단계',['준비 (1~2주)','시범 운영 (3~6주)','확대·점검 (7~12주)'],1],
+[7,'Quick Win으로 동력 만들기',['빠른 성과 선택','성과 공유','다음 단계 확장'],0],
+[7,'실행계획 보고서 순서',['결론·승인 요청','한 장 로드맵','리스크·변화관리'],0],
+[0,'주차별 산출물 흐름 (2~7주)',['이슈정의서·이슈트리','Work Plan','현황분석결과서','개선방안설계서','과제우선순위평가표','실행로드맵'],1],
+[0,'가치사슬 본원적 활동 (필기)',['마케팅','연구개발','구매','생산','물류','판매','서비스'],0]
+];
+
+// 짝 맞추기: [주차, 용어, 뜻]
+const PAIRS = [
+[0,'현황진단','산출물: 현황분석서'],
+[0,'이슈정의','산출물: 이슈정의서'],
+[0,'개선방안 설계','산출물: 개선방안 정의서(설계서)'],
+[0,'실행계획 수립','로드맵: 언제·누가·어떻게'],
+[0,'개선방안 설계의 3가지 일','개선과제 도출·평가·정의'],
+[1,'컨설팅','문제를 진단하고 근거 기반 해결방안을 제시하며 실행을 지원'],
+[1,'As-Is','현재 실제 운영 방식'],
+[1,'To-Be','문제 해결 후 도달해야 할 바람직한 미래'],
+[1,'Gap','As-Is와 To-Be 사이의 차이'],
+[1,'Initiative','Gap을 메우는 구체적 실행과제'],
+[1,'좋은 Initiative 조건','구체적·실행 가능·담당자와 일정 명확'],
+[1,'영업이익','매출 − 매출원가 − 판매관리비'],
+[1,'컨설팅 유형 구분 기준','산업이 아니라 문제(질문)의 성격'],
+[2,'현상(Symptom)','겉으로 드러난 결과'],
+[2,'문제(Problem)','현재와 목표의 차이'],
+[2,'원인(Cause)','그 차이가 생긴 이유'],
+[2,'좋은 문제정의 조건','구체성·측정가능성·중립성'],
+[2,'이슈정의서의 3칸','현재 상태·이슈·근본원인'],
+[2,'MECE','중복 없이, 누락 없이'],
+[2,'‘기타’가 너무 많음','분류체계가 부족하다는 신호'],
+[2,'이슈트리','질문으로 분해한 논리 구조도'],
+[2,'로직트리','수식으로 분해'],
+[2,'프로세스 분석','업무 흐름에 따라 문제를 구분'],
+[3,'가설','데이터로 참·거짓을 확인할 수 있는 잠정적 결론'],
+[3,'좋은 가설 3조건','검증 가능성·구체성·이슈 연관성'],
+[3,'추측','근거·검증 계획 없는 짐작'],
+[3,'분석 우선순위','영향력이 크고 데이터 확보가 쉬운 것부터'],
+[3,'Work Plan','Issue–Hypothesis–Analysis–Data–Output'],
+[3,'가설 기각','실패가 아니라 유의미한 결과'],
+[3,'확증편향','원하는 결론에 맞는 데이터만 보는 실수'],
+[4,'정량분석','얼마나 변했나(What), 이유는 모름'],
+[4,'정성분석','왜(Why), 일반화 어려움'],
+[4,'Fact','측정된 그대로, 해석 없음'],
+[4,'Finding','여러 Fact를 비교·종합한 발견'],
+[4,'5 Whys','‘왜?’ 반복으로 근본원인까지 깊게(수직)'],
+[4,'이슈트리 vs 5 Whys','이슈트리는 넓게(수평), 5 Whys는 깊게'],
+[4,'Insight','이것은 무엇을 의미하는가?'],
+[4,'So What','그래서 무엇을 해야 하는가?'],
+[4,'유도 질문','“혜택이 부족하다고 생각하시죠?”'],
+[4,'이중 질문','“가격과 맛에 만족하시나요?”'],
+[4,'표본 편향','단골만 조사'],
+[5,'발산(브레인스토밍)','판단 유보·양 우선·결합·확장'],
+[5,'해결과제','Gap을 ‘~을 구축한다’ 같은 할 일 문장으로'],
+[5,'효과 정량화','개선 전 수치 + 개선 후 목표 + 가정'],
+[5,'One-pager','배경·과제 / 해결방안 / 기대효과'],
+[6,'5대 평가기준','효과·비용·난이도·기간·Risk'],
+[6,'가중점수','Σ(점수 × 가중치)'],
+[6,'실행 용이성','비용·난이도·기간 점수 평균'],
+[6,'Quick Win','효과↑ 용이↑ → 바로 착수'],
+[6,'중장기 전략과제','효과↑ 용이↓ → 단계별 계획·재원'],
+[6,'후순위','효과↓ 용이↑ → 여력 있을 때'],
+[6,'제외','효과↓ 용이↓'],
+[6,'필수 기준','먼저 걸러내는 조건 (혜택 비용 ≤ 월 매출 2%)'],
+[6,'트레이드오프','선택 이유와 포기한 것을 함께 설명'],
+[7,'R&R 원칙','과제마다 책임자 1명'],
+[7,'Action','한 사람이 한 번에 수행할 크기'],
+[7,'Action Plan','할 일·완료 기준·진행 상태'],
+[7,'KPI','목표값·측정 방법·점검 주기'],
+[7,'저항','무시할 대상이 아닌 신호'],
+[7,'변화관리','변화가 받아들여져 일상으로 자리 잡게 돕는 활동']
+];
+
+// 분류하기: [주차, 제목, [바구니...], [[카드, 바구니 번호], ...]]
+const SORT = [
+[0,'어느 단계의 산출물일까?',['현황진단','이슈정의','개선방안 설계','실행계획 수립'],
+ [['현황분석서',0],['현황분석결과서',0],['이슈정의서',1],['이슈트리',1],['개선방안 정의서(설계서)',2],['과제우선순위평가표',2],['실행로드맵',3],['Action Plan',3]]],
+[4,'카페 A사: Fact·Finding·Issue·Root Cause·Initiative',['Fact','Finding','Issue','Root Cause','Initiative'],
+ [['20대 재방문율 42% → 27%',0],['최근 3개월 영업이익 전년 대비 30% 감소',0],['재방문 하락이 20대에 집중되어 있다',1],['20대 재방문 고객 감소를 어떻게 회복할 것인가?',2],['원가 변동을 가격·혜택에 반영하는 관리 체계 부재',3],['20대 대학생 전용 혜택 도입',4]]],
+[6,'효과–실행용이성 매트릭스 (카페 A사)',['Quick Win','중장기 전략과제','후순위','제외'],
+ [['학생 전용 적립',0],['효과 높고 실행 쉬움',0],['동아리 단체 할인',1],['효과 높지만 실행 어려움',1],['야간 이벤트',2],['효과 낮고 실행 쉬움',2],['시즌 신메뉴 (효과 2, 용이성 3.0)',3],['효과도 낮고 실행도 어려움',3]]],
+[5,'발산 vs 수렴',['발산','수렴'],
+ [['판단 유보',0],['양 우선·자유 발상',0],['결합·확장',0],['비슷한 것끼리 묶기',1],['효과·실행 용이성으로 평가',1],['후보 2~3개 선정',1]]],
+[4,'이슈트리 vs 5 Whys',['이슈트리','5 Whys'],
+ [['넓게(수평·계층) 분해',0],['결과물: 세부 이슈 목록',0],['최상위 이슈 → 가지 분해',0],['깊게(수직) 추적',1],['결과물: 근본 원인',1],['‘왜?’를 반복',1]]],
+[4,'정량 vs 정성',['정량분석','정성분석'],
+ [['얼마나 변했나 (What)',0],['규모·일반화에 강함',0],['POS 매출 데이터',0],['왜 그런가 (Why)',1],['이유·맥락에 강함',1],['심층 인터뷰·관찰',1]]],
+[4,'Insight vs So What',['Insight','So What'],
+ [['이것은 무엇을 의미하는가?',0],['이해의 영역',0],['그래서 무엇을 해야 하는가?',1],['판단·의사결정의 영역',1]]],
+[2,'현상 · 문제 · 원인',['현상(Symptom)','문제(Problem)','원인(Cause)'],
+ [['영업이익 30% 감소라는 겉으로 드러난 결과',0],['현재와 목표 사이의 차이',1],['그 차이가 생긴 이유',2]]],
+[2,'이슈정의서에 넣는 것 / 넣지 않는 것',['넣는다','넣지 않는다'],
+ [['현재 상태 (As-Is, 수치로)',0],['이슈 (질문 형태)',0],['근본원인 (가설)',0],['To-Be',1],['해결책',1]]],
+[1,'프로젝트 수행 성과 vs 경영 개선 성과',['프로젝트 수행 성과','경영 개선 성과'],
+ [['일정·예산 준수',0],['산출물 품질',0],['요구사항 충족',0],['매출·이익 증가',1],['원가절감',1],['생산성·고객만족 향상',1]]],
+[0,'어느 주차의 3대 실수일까?',['2주 구조화','3주 가설','4주 분석·조사','5주 해결방안','6주 평가','7주 실행계획'],
+ [['이슈와 해결책 혼동',0],['기준 섞어 쓰기',0],['확증편향',1],['가설 방치',1],['유도 질문',2],['Fact와 해석 혼동',2],['막연한 방안',3],['근거 없는 효과',3],['사후 기준 조작',4],['척도 방향 혼용',4],['책임자 없는 과제',5],['비현실적 일정',5]]]
+];
+
 </script>
 <script>
 const WNAME={0:'종합(필기)',1:'1차·9주',2:'2차·10주',3:'3차·11주',4:'4차·12주',5:'5차·13주',6:'6차·14주',7:'7차·15주'};
@@ -800,9 +972,166 @@ function renderES(){
  document.getElementById('esList').innerHTML=ES.map((r,i)=>`<div class="q"><div class="meta">${WNAME[r[1]]} ${r[5]?'<span class="pill star">★예상문제</span>':'<span class="pill">핵심</span>'}</div><div class="qh">${i+1}. ${esc(r[2])}</div><details><summary>모범답안 보기</summary><ul>${r[3].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div>${r[4].map(k=>`<span class="kw">${esc(k)}</span>`).join('')}</div></details></div>`).join('');
 }
 // ---- 탭
-function tab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['home','weeks','points','prof','quiz'].forEach(x=>document.getElementById('t-'+x).classList.toggle('hide',x!==t));if(t!=='quiz'||!RUN){}renderProg();window.scrollTo(0,0)}
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['home','weeks','points','prof','quiz','game'].forEach(x=>document.getElementById('t-'+x).classList.toggle('hide',x!==t));if(t!=='quiz'||!RUN){}renderProg();window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.t==='quiz'&&RUN&&RUN.mode==='week'&&RUN.done)quitRun();tab(b.dataset.t)});
 renderWeeks(1);renderES();renderProg();
+</script>
+<script>
+{
+const GK='consult_game_v1';
+let GR={};try{GR=JSON.parse(localStorage.getItem(GK)||'{}')||{}}catch(e){}
+const gsave=()=>{try{localStorage.setItem(GK,JSON.stringify(GR))}catch(e){}};
+const $=id=>document.getElementById(id);
+const play=$('gPlay'),home=$('gHome');
+let timers=[];
+const clearT=()=>{timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]};
+const byW=(arr,wi)=>{const w=$('gWeek').value;return w==='all'?arr:arr.filter(r=>String(r[wi])===w)};
+const wname=()=>$('gWeek').selectedOptions[0].textContent;
+const mk=(cls,txt)=>{const d=document.createElement('div');d.className=cls;d.textContent=txt;return d};
+const win=m=>`<div class="win"><b>${m}</b></div>`;
+function shake(el){el.classList.remove('bad');void el.offsetWidth;el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),400)}
+function showHome(){clearT();play.classList.add('hide');home.classList.remove('hide');renderRec()}
+function open(title,extra,html){clearT();home.classList.add('hide');play.classList.remove('hide');
+ play.innerHTML=`<div class="gbar"><div><b>${title}</b> <span class="pill">${esc(wname())}</span></div><div class="row">${extra||''}<button class="btn ghost small" data-act="home">게임 목록</button></div></div>`+html;window.scrollTo(0,0)}
+function renderRec(){const r=[];if(GR.match)r.push(`짝 맞추기 최고 ${GR.match}초`);if(GR.mem)r.push(`카드 뒤집기 최소 ${GR.mem}번`);if(GR.speed)r.push(`스피드 최고 ${GR.speed}문제`);if(GR.seq)r.push(`순서 맞추기 ${GR.seq.length}/${SEQ.length}개 완료`);if(GR.sort)r.push(`분류하기 ${GR.sort.length}/${SORT.length}개 완료`);$('gRec').textContent=r.length?'내 기록: '+r.join(' · '):''}
+function pickNew(arr,key){const done=new Set(GR[key]||[]);const f=arr.filter(s=>!done.has(s[1]));return shuf(f.length?f:arr)[0]}
+function markDone(key,name){GR[key]=[...new Set([...(GR[key]||[]),name])];gsave()}
+
+// 끌어다 놓기 + 누르기 (마우스·터치 공통)
+function dnd(el,onDrop,onTap){
+ el.tabIndex=0;
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onTap()}});
+ el.addEventListener('pointerdown',e=>{
+  if(e.button>0||el.classList.contains('ok'))return;
+  const sx=e.clientX,sy=e.clientY;let drag=false,last=null;
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+  const zoneAt=(x,y)=>{el.style.visibility='hidden';const t=document.elementFromPoint(x,y);el.style.visibility='';return t&&t.closest('[data-drop]')};
+  const mv=m=>{const dx=m.clientX-sx,dy=m.clientY-sy;
+   if(!drag&&Math.hypot(dx,dy)>8){drag=true;el.classList.add('dragging')}
+   if(drag){el.style.transform=`translate(${dx}px,${dy}px)`;const z=zoneAt(m.clientX,m.clientY);if(z!==last){if(last)last.classList.remove('hl');if(z)z.classList.add('hl');last=z}}};
+  const up=u=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);
+   if(last)last.classList.remove('hl');
+   if(drag){el.style.transform='';el.classList.remove('dragging');const z=u.type==='pointerup'?zoneAt(u.clientX,u.clientY):null;if(z)onDrop(z)}
+   else if(u.type==='pointerup')onTap()};
+  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ });
+}
+
+// 1. 짝 맞추기
+function gMatch(){
+ let pool=byW(PAIRS,0);if(pool.length<4)pool=PAIRS;
+ const set=shuf(pool).slice(0,6);
+ open('짝 맞추기','<span class="score" id="gT">0초</span><span class="sub" id="gM">실수 0</span>',
+  '<p class="sub">왼쪽 용어를 누른 뒤 맞는 뜻을 누르세요. 용어를 뜻 위로 끌어다 놓아도 됩니다.</p><div class="two"><div class="zone col" id="gL"></div><div class="zone col" id="gR"></div></div><div id="gEnd"></div>');
+ const L=$('gL'),R=$('gR');let sel=null,miss=0,done=0;const t0=Date.now();
+ timers.push(setInterval(()=>{$('gT').textContent=Math.floor((Date.now()-t0)/1000)+'초'},1000));
+ const tryPair=(i,d)=>{const l=L.children[i];if(d.classList.contains('ok')||l.classList.contains('ok'))return;
+  if(+d.dataset.i===i){l.className='gcard ok';d.className='gcard ok';sel=null;if(++done===set.length)finish()}
+  else{miss++;$('gM').textContent='실수 '+miss;shake(d);shake(l);l.classList.remove('sel');sel=null}};
+ set.forEach((p,i)=>{const c=mk('gcard',p[1]);L.appendChild(c);
+  dnd(c,z=>{if(z.dataset.i!==undefined)tryPair(i,z)},()=>{L.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));sel=i;c.classList.add('sel')})});
+ shuf(set.map((p,i)=>[p,i])).forEach(([p,i])=>{const c=mk('gcard',p[2]);c.dataset.i=i;c.dataset.drop='d';c.tabIndex=0;R.appendChild(c);
+  const hit=()=>{if(c.classList.contains('ok'))return;if(sel===null){shake(c);return}tryPair(sel,c)};
+  c.addEventListener('click',hit);c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hit()}})});
+ function finish(){clearT();const s=Math.max(1,Math.round((Date.now()-t0)/1000));const best=!GR.match||s<GR.match;if(best){GR.match=s;gsave()}
+  $('gEnd').innerHTML=win(`완료! ${s}초 · 실수 ${miss}번${best?' · 최고 기록!':''}`)+'<button class="btn" data-act="match">다음 판</button>'}
+}
+
+// 2. 순서 맞추기
+function gSeq(){
+ let pool=byW(SEQ,0);if(!pool.length)pool=SEQ;
+ const s=pickNew(pool,'seq'),items=s[2];
+ open('순서 맞추기','<span class="sub" id="gM">실수 0</span>',
+  `<h3 style="margin-top:0">${s[3]?'<span class="pill star">★</span> ':''}${esc(s[1])}</h3><p class="sub">첫 단계부터 차례대로 카드를 눌러 위 칸으로 옮기세요. 끌어다 놓아도 됩니다.</p><div class="zone col" id="gA" data-drop="a"></div><p class="sub" style="margin:10px 0 6px">남은 카드</p><div class="zone" id="gP"></div><div id="gEnd"></div>`);
+ const A=$('gA'),P=$('gP');let k=0,miss=0;
+ const place=(c,t)=>{if(t===items[k]){c.remove();A.appendChild(mk('gcard ok',(k+1)+'. '+t));if(++k===items.length)finish()}
+  else{miss++;$('gM').textContent='실수 '+miss;shake(c)}};
+ shuf(items).forEach(t=>{const c=mk('gcard',t);P.appendChild(c);dnd(c,z=>{if(z===A)place(c,t)},()=>place(c,t))});
+ function finish(){markDone('seq',s[1]);$('gEnd').innerHTML=win(`완성! 실수 ${miss}번`)+'<button class="btn" data-act="seq">다음 문제</button>'}
+}
+
+// 3. 분류하기
+function gSort(){
+ let pool=byW(SORT,0);if(!pool.length)pool=SORT;
+ const s=pickNew(pool,'sort');
+ open('분류하기','<span class="sub" id="gM">실수 0</span>',
+  `<h3 style="margin-top:0">${esc(s[1])}</h3><p class="sub">카드를 눌러 고른 뒤 바구니를 누르거나, 바구니로 끌어다 놓으세요.</p><div class="bks">${s[2].map((b,i)=>`<div class="zone col" data-drop="b" data-b="${i}"><h4>${esc(b)}</h4></div>`).join('')}</div><p class="sub" style="margin:4px 0 6px">남은 카드</p><div class="zone" id="gP"></div><div id="gEnd"></div>`);
+ const P=$('gP');let sel=null,miss=0,left=s[3].length;
+ const put=(c,ans,z)=>{if(+z.dataset.b===ans){c.remove();z.appendChild(mk('gcard ok',c.textContent));sel=null;if(--left===0)finish()}
+  else{miss++;$('gM').textContent='실수 '+miss;c.classList.remove('sel');shake(c);sel=null}};
+ shuf(s[3]).forEach(([t,ans])=>{const c=mk('gcard',t);P.appendChild(c);
+  dnd(c,z=>{if(z.dataset.b!==undefined)put(c,ans,z)},()=>{P.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));sel={c,ans};c.classList.add('sel')})});
+ play.querySelectorAll('[data-b]').forEach(z=>z.addEventListener('click',()=>{if(sel)put(sel.c,sel.ans,z)}));
+ function finish(){markDone('sort',s[1]);$('gEnd').innerHTML=win(`완성! 실수 ${miss}번`)+'<button class="btn" data-act="sort">다음 문제</button>'}
+}
+
+// 4. 카드 뒤집기
+function gMem(){
+ let pool=byW(PAIRS,0);if(pool.length<4)pool=PAIRS;
+ const set=shuf(pool).slice(0,6);
+ const cards=shuf(set.flatMap((p,i)=>[{i,t:p[1],k:'용어'},{i,t:p[2],k:'뜻'}]));
+ open('카드 뒤집기','<span class="sub" id="gM">시도 0</span>','<p class="sub">두 장씩 뒤집어 용어와 그 뜻을 찾으세요.</p><div class="mem" id="gG"></div><div id="gEnd"></div>');
+ const G=$('gG');let first=null,lock=false,moves=0,found=0;
+ const hide=b=>{b.className='mcard back';b.textContent='?'};
+ cards.forEach(c=>{const b=document.createElement('button');b.type='button';hide(b);G.appendChild(b);
+  b.onclick=()=>{if(lock||b===first||b.classList.contains('ok'))return;
+   b.className='mcard';b.innerHTML=`<span><small class="sub">${c.k}</small><br>${esc(c.t)}</span>`;
+   if(!first){first={b,c};return}
+   moves++;$('gM').textContent='시도 '+moves;
+   if(first.c.i===c.i){b.classList.add('ok');first.b.classList.add('ok');first=null;if(++found===set.length)finish()}
+   else{lock=true;const a=first.b;first=null;timers.push(setTimeout(()=>{hide(a);hide(b);lock=false},1100))}}});
+ function finish(){const best=!GR.mem||moves<GR.mem;if(best){GR.mem=moves;gsave()}
+  $('gEnd').innerHTML=win(`완료! ${moves}번 만에 다 찾았어요${best?' · 최고 기록!':''}`)+'<button class="btn" data-act="mem">다음 판</button>'}
+}
+
+// 5. 플래시카드
+let FSRC='sa';
+function gFlash(){
+ let deck;
+ if(FSRC==='sa'){let p=byW(SA,1);if(!p.length)p=SA;deck=p.map(r=>({f:r[2],b:r[3][0],e:r[4],s:r[5]}))}
+ else{let p=byW(PAIRS,0);if(!p.length)p=PAIRS;deck=p.map(r=>({f:r[1],b:r[2]}))}
+ deck=shuf(deck).slice(0,20);const total=deck.length;let known=0,flipped=false;
+ open('플래시카드','<span class="score" id="gK"></span>',
+  `<div class="row" style="margin-bottom:10px"><button class="btn small ${FSRC==='sa'?'':'ghost'}" data-fs="sa">주관식 문제</button><button class="btn small ${FSRC==='pair'?'':'ghost'}" data-fs="pair">용어 카드</button></div><div class="flash" id="gF" tabindex="0" role="button"></div><div class="row" style="margin-top:12px;justify-content:center"><button class="btn ghost" id="gNo">다시 볼래요</button><button class="btn" id="gYes">알았어요</button></div><div id="gEnd"></div>`);
+ play.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{FSRC=b.dataset.fs;gFlash()});
+ const F=$('gF');
+ const show=()=>{$('gK').textContent=`외움 ${known}/${total}`;flipped=false;F.className='flash';
+  if(!deck.length){F.textContent='모두 외웠어요!';$('gNo').disabled=$('gYes').disabled=true;$('gEnd').innerHTML=win(`${total}장 완료`)+'<button class="btn" data-act="flash">새 카드 20장</button>';return}
+  const c=deck[0];F.innerHTML=`<div>${c.s?'<span class="pill star">★예상문제</span> ':''}${esc(c.f)}</div><small class="sub">눌러서 뒤집기</small>`};
+ const flip=()=>{if(!deck.length)return;if(flipped){show();return}flipped=true;const c=deck[0];F.className='flash ans';
+  F.innerHTML=`<div><b>${esc(c.b)}</b></div>${c.e?`<small class="sub">${esc(c.e)}</small>`:''}`};
+ F.onclick=flip;F.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}};
+ $('gYes').onclick=()=>{if(!deck.length)return;deck.shift();known++;show()};
+ $('gNo').onclick=()=>{if(!deck.length)return;const c=deck.shift();deck.splice(Math.min(3,deck.length),0,c);show()};
+ show();
+}
+
+// 6. 60초 스피드 퀴즈
+function gSpeed(){
+ let ids=byW(MC,1).map(r=>r[0]);if(ids.length<5)ids=MC.map(r=>r[0]);
+ let q=shuf(ids),qi=0,score=0,combo=0,left=60,lock=false;
+ open('60초 스피드 퀴즈','<span class="score" id="gS">0점</span>',
+  '<div class="tbar"><div id="gTb" style="width:100%"></div></div><div class="row" style="justify-content:space-between;margin:6px 0 10px"><span class="sub" id="gTl">60초</span><span class="sub" id="gC"></span></div><div id="gQ"></div><div id="gEnd"></div>');
+ const D=$('gQ');
+ const next=()=>{if(qi>=q.length){q=shuf(ids);qi=0}const o=Q[q[qi++]];const ord=shuf([0,1,2,3]);
+  D.innerHTML=`<div class="q"><div class="meta">${WNAME[o.w]}${o.s?' <span class="pill star">★예상문제</span>':''}</div><div class="qh">${esc(o.q)}</div>${ord.map(k=>`<button type="button" class="opt" data-k="${k}" style="width:100%;text-align:left;background:#fff;font:inherit;color:inherit">${esc(o.o[k])}</button>`).join('')}</div>`;
+  D.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(lock||left<=0)return;const ok=+b.dataset.k===o.a;lock=true;
+   if(ok){score++;combo++;b.classList.add('ok')}
+   else{combo=0;b.classList.add('bad');D.querySelector(`[data-k="${o.a}"]`).classList.add('ok');applyRes(o.id,false);save()}
+   $('gS').textContent=score+'점';$('gC').textContent=combo>=3?combo+'연속 정답!':'';
+   timers.push(setTimeout(()=>{lock=false;if(left>0)next()},ok?350:1500))})};
+ next();
+ timers.push(setInterval(()=>{left--;$('gTl').textContent=left+'초';$('gTb').style.width=(left/60*100)+'%';if(left<=0){clearT();end()}},1000));
+ function end(){const best=!GR.speed||score>GR.speed;if(best){GR.speed=score;gsave()}D.innerHTML='';
+  $('gEnd').innerHTML=win(`시간 끝! ${score}문제 정답${best?' · 최고 기록!':''}`)+'<p class="sub">틀린 문제는 퀴즈 탭의 오답노트에 들어갔어요.</p><button class="btn" data-act="speed">다시 도전</button>'}
+}
+
+const GAMES={match:gMatch,seq:gSeq,sort:gSort,mem:gMem,flash:gFlash,speed:gSpeed};
+home.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>GAMES[b.dataset.g]());
+play.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='home')showHome();else if(GAMES[a])GAMES[a]()});
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.t!=='game')showHome()}));
+renderRec();
+}
 </script>
 </body>
 </html>
