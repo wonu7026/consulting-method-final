@@ -87,10 +87,13 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-ra
 .zone h4{margin:0 0 4px;width:100%;font-size:15px;color:var(--brand)}
 .bks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,180px),1fr));gap:10px;margin-bottom:12px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
-.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,150px),1fr));gap:8px}
-.mcard{min-height:96px;border-radius:10px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:14px;cursor:pointer;background:#fff;user-select:none}
-.mcard.back{background:var(--brand);color:#fff;font-size:26px;border-color:var(--brand)}
-.mcard.ok{background:var(--okbg);border-color:var(--ok);cursor:default}
+.tprompt{font-size:18px;font-weight:600;background:var(--brand2);border-radius:12px;padding:16px;margin-bottom:12px}
+.tin{width:100%;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;font-family:inherit}
+.tin:focus{outline:none;border-color:var(--brand)}
+.tin.ok{border-color:var(--ok);background:var(--okbg)}.tin.bad{border-color:var(--bad);background:var(--badbg)}
+.ttarget{font-size:19px;line-height:1.8;background:#fff;border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;word-break:keep-all}
+.ttarget span{color:var(--sub)}
+.ttarget span.c{color:var(--ok)}.ttarget span.w{color:var(--bad);background:var(--badbg);border-radius:3px}.ttarget span.cur{border-bottom:2px solid var(--brand)}
 .flash{min-height:220px;border:2px solid var(--brand);border-radius:14px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;font-size:18px;text-align:center;cursor:pointer;padding:20px;background:#fff}
 .flash.ans{background:var(--brand2)}
 .tbar{height:10px;background:var(--line);border-radius:999px;overflow:hidden}
@@ -305,7 +308,7 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-ra
    <button data-g="match"><b>짝 맞추기</b><small>용어와 뜻을 연결하기. 기록 시간 도전</small></button>
    <button data-g="seq"><b>순서 맞추기</b><small>단계 카드를 올바른 순서로 옮기기</small></button>
    <button data-g="sort"><b>분류하기</b><small>카드를 알맞은 바구니로 옮기기</small></button>
-   <button data-g="mem"><b>카드 뒤집기</b><small>뒤집힌 카드에서 용어–뜻 짝 찾기</small></button>
+   <button data-g="type"><b>타자 치기</b><small>뜻 보고 용어 쳐 넣기 · 핵심 문장 따라 치기</small></button>
    <button data-g="flash"><b>플래시카드</b><small>앞면 보고 떠올린 뒤 뒤집어 확인</small></button>
    <button data-g="speed"><b>60초 스피드 퀴즈</b><small>객관식을 60초 동안 최대한 많이</small></button>
   </div>
@@ -993,7 +996,7 @@ function shake(el){el.classList.remove('bad');void el.offsetWidth;el.classList.a
 function showHome(){clearT();play.classList.add('hide');home.classList.remove('hide');renderRec()}
 function open(title,extra,html){clearT();home.classList.add('hide');play.classList.remove('hide');
  play.innerHTML=`<div class="gbar"><div><b>${title}</b> <span class="pill">${esc(wname())}</span></div><div class="row">${extra||''}<button class="btn ghost small" data-act="home">게임 목록</button></div></div>`+html;window.scrollTo(0,0)}
-function renderRec(){const r=[];if(GR.match)r.push(`짝 맞추기 최고 ${GR.match}초`);if(GR.mem)r.push(`카드 뒤집기 최소 ${GR.mem}번`);if(GR.speed)r.push(`스피드 최고 ${GR.speed}문제`);if(GR.seq)r.push(`순서 맞추기 ${GR.seq.length}/${SEQ.length}개 완료`);if(GR.sort)r.push(`분류하기 ${GR.sort.length}/${SORT.length}개 완료`);$('gRec').textContent=r.length?'내 기록: '+r.join(' · '):''}
+function renderRec(){const r=[];if(GR.match)r.push(`짝 맞추기 최고 ${GR.match}초`);if(GR.recall)r.push(`용어 쳐 넣기 최고 ${GR.recall}점`);if(GR.cpm)r.push(`따라 치기 최고 ${GR.cpm}타`);if(GR.speed)r.push(`스피드 최고 ${GR.speed}문제`);if(GR.seq)r.push(`순서 맞추기 ${GR.seq.length}/${SEQ.length}개 완료`);if(GR.sort)r.push(`분류하기 ${GR.sort.length}/${SORT.length}개 완료`);$('gRec').textContent=r.length?'내 기록: '+r.join(' · '):''}
 function pickNew(arr,key){const done=new Set(GR[key]||[]);const f=arr.filter(s=>!done.has(s[1]));return shuf(f.length?f:arr)[0]}
 function markDone(key,name){GR[key]=[...new Set([...(GR[key]||[]),name])];gsave()}
 
@@ -1065,23 +1068,60 @@ function gSort(){
  function finish(){markDone('sort',s[1]);$('gEnd').innerHTML=win(`완성! 실수 ${miss}번`)+'<button class="btn" data-act="sort">다음 문제</button>'}
 }
 
-// 4. 카드 뒤집기
-function gMem(){
- let pool=byW(PAIRS,0);if(pool.length<4)pool=PAIRS;
- const set=shuf(pool).slice(0,6);
- const cards=shuf(set.flatMap((p,i)=>[{i,t:p[1],k:'용어'},{i,t:p[2],k:'뜻'}]));
- open('카드 뒤집기','<span class="sub" id="gM">시도 0</span>','<p class="sub">두 장씩 뒤집어 용어와 그 뜻을 찾으세요.</p><div class="mem" id="gG"></div><div id="gEnd"></div>');
- const G=$('gG');let first=null,lock=false,moves=0,found=0;
- const hide=b=>{b.className='mcard back';b.textContent='?'};
- cards.forEach(c=>{const b=document.createElement('button');b.type='button';hide(b);G.appendChild(b);
-  b.onclick=()=>{if(lock||b===first||b.classList.contains('ok'))return;
-   b.className='mcard';b.innerHTML=`<span><small class="sub">${c.k}</small><br>${esc(c.t)}</span>`;
-   if(!first){first={b,c};return}
-   moves++;$('gM').textContent='시도 '+moves;
-   if(first.c.i===c.i){b.classList.add('ok');first.b.classList.add('ok');first=null;if(++found===set.length)finish()}
-   else{lock=true;const a=first.b;first=null;timers.push(setTimeout(()=>{hide(a);hide(b);lock=false},1100))}}});
- function finish(){const best=!GR.mem||moves<GR.mem;if(best){GR.mem=moves;gsave()}
-  $('gEnd').innerHTML=win(`완료! ${moves}번 만에 다 찾았어요${best?' · 최고 기록!':''}`)+'<button class="btn" data-act="mem">다음 판</button>'}
+// 4. 타자 치기
+let TMODE='recall';
+const typable=s=>String(s).replace(/<[^>]+>/g,'').replace(/[①②③④⑤⑥⑦⑧⑨]\s*/g,'').replace(/→/g,'>').replace(/←/g,'<').replace(/[·•]/g,', ').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[−–—]/g,'-').replace(/×/g,'x').replace(/Σ/g,'합').replace(/\s+/g,' ').replace(/\s+,/g,',').trim();
+const okChars=/^[ㄱ-ㆎ가-힣A-Za-z0-9\s.,'"()\-%>~\/:?!+=<&]+$/;
+function sentences(){
+ const w=$('gWeek').value,out=[];
+ WEEKS.forEach(W=>{if(w!=='all'&&String(W.w)!==w)return;W.sections.forEach(s=>s.items.forEach(([st,h])=>{if(st)out.push(typable(h))}))});
+ ES.forEach(r=>{if(w!=='all'&&String(r[1])!==w)return;r[3].forEach(l=>out.push(typable(l)))});
+ return out.filter(t=>t.length>=12&&t.length<=80&&okChars.test(t));
+}
+function gType(){
+ const modes=`<div class="row" style="margin-bottom:12px"><button class="btn small ${TMODE==='recall'?'':'ghost'}" data-tm="recall">뜻 보고 용어 쳐 넣기</button><button class="btn small ${TMODE==='copy'?'':'ghost'}" data-tm="copy">핵심 문장 따라 치기</button></div>`;
+ if(TMODE==='recall')tRecall(modes);else tCopy(modes);
+ play.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{TMODE=b.dataset.tm;gType()});
+}
+function tRecall(modes){
+ const w=$('gWeek').value;
+ let sa=byW(SA,1).map(r=>({p:r[2],a:r[3],e:r[4],s:r[5]}));
+ let pr=byW(PAIRS,0).filter(p=>!/\s|vs|‘/.test(p[1])||p[1].length<=6).map(p=>({p:p[2],a:[p[1],p[1].split('(')[0]],e:''}));
+ let deck=shuf(sa.concat(pr));if(deck.length<5)deck=shuf(SA.map(r=>({p:r[2],a:r[3],e:r[4],s:r[5]})));
+ deck=deck.slice(0,10);let i=0,score=0,tried=false;
+ open('타자 치기','<span class="score" id="gS">0점</span><span class="sub" id="gN"></span>',modes+
+  '<p class="sub">설명을 보고 정답 용어를 쳐서 Enter. 틀리면 정답을 보여 주고, 그대로 한 번 쳐야 넘어가요.</p><div class="tprompt" id="tP"></div><input class="tin" id="tI" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="정답 입력 후 Enter"><div id="tF" class="sub" style="margin-top:8px;min-height:24px"></div><div class="row" style="margin-top:8px"><button class="btn ghost small" id="tGive">모르겠어요</button></div><div id="gEnd"></div>');
+ const P=$('tP'),I=$('tI'),F=$('tF');
+ const show=()=>{if(i>=deck.length)return finish();const c=deck[i];tried=false;$('gN').textContent=`${i+1}/${deck.length}`;
+  P.innerHTML=`${c.s?'<span class="pill star">★예상문제</span> ':''}${esc(c.p)}`;I.value='';I.className='tin';F.textContent='';I.disabled=false;I.focus()};
+ const reveal=c=>{tried=true;I.className='tin bad';F.innerHTML=`정답: <b>${esc(c.a[0])}</b> ${c.e?'· '+esc(c.e):''} — 정답을 쳐서 넘어가세요`;I.value='';I.focus()};
+ const check=()=>{const c=deck[i];if(!c||I.disabled)return;const v=norm(I.value);if(!v)return;
+  if(c.a.some(a=>norm(a)===v)){if(!tried){score++;$('gS').textContent=score+'점'}I.className='tin ok';I.disabled=true;F.textContent=tried?'좋아요, 이제 외웠죠!':'정답!';i++;timers.push(setTimeout(show,tried?900:600))}
+  else{if(!tried)reveal(c);else{I.className='tin bad';shake(I)}}};
+ I.addEventListener('keyup',e=>{if(e.key==='Enter'&&!e.isComposing)check()});
+ $('tGive').onclick=()=>{if(deck[i]&&!I.disabled)reveal(deck[i])};
+ function finish(){I.disabled=true;$('tGive').disabled=true;const best=!GR.recall||score>GR.recall;if(best){GR.recall=score;gsave()}
+  $('gEnd').innerHTML=win(`끝! 한 번에 맞힌 것 ${score}/${deck.length}${best?' · 최고 기록!':''}`)+'<button class="btn" data-act="type">다음 10문제</button>'}
+ show();
+}
+function tCopy(modes){
+ let pool=sentences();if(pool.length<3){$('gWeek').value='all';pool=sentences()}
+ const list=shuf(pool).slice(0,5);let i=0,typed=0,t0=0;
+ open('타자 치기','<span class="score" id="gS"></span><span class="sub" id="gN"></span>',modes+
+  '<p class="sub">위 문장을 똑같이 치세요. 다 맞게 치면 다음 문장으로 넘어가요. (→는 &gt;, ·는 쉼표로 바꿔 놓았어요)</p><div class="ttarget" id="tT"></div><input class="tin" id="tI" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="여기에 입력"><div class="row" style="margin-top:8px"><button class="btn ghost small" id="tSkip">건너뛰기</button></div><div id="gEnd"></div>');
+ const T=$('tT'),I=$('tI');
+ const paint=()=>{const t=list[i],v=I.value;T.innerHTML=[...t].map((ch,k)=>`<span class="${k<v.length?(v[k]===ch?'c':(k===v.length-1?'cur':'w')):(k===v.length?'cur':'')}">${esc(ch)}</span>`).join('')};
+ const show=()=>{if(i>=list.length)return finish();$('gN').textContent=`${i+1}/${list.length}`;I.value='';I.className='tin';paint();I.focus()};
+ const speed=()=>{const m=(Date.now()-t0)/60000;return m>0?Math.round(typed/m):0};
+ let busy=false;
+ const done=()=>{const t=list[i];if(busy||!t||I.value.trim()!==t)return;busy=true;typed+=t.length;I.className='tin ok';$('gS').textContent=speed()+'타/분';i++;timers.push(setTimeout(()=>{busy=false;show()},400))};
+ I.addEventListener('input',e=>{if(!t0)t0=Date.now();paint();if(!e.isComposing)done()});
+ I.addEventListener('compositionend',()=>{paint();done()});
+ I.addEventListener('keyup',e=>{if(e.key==='Enter')done()});
+ $('tSkip').onclick=()=>{i++;show()};
+ function finish(){I.disabled=true;$('tSkip').disabled=true;const s=speed();const best=s&&(!GR.cpm||s>GR.cpm);if(best){GR.cpm=s;gsave()}
+  T.textContent='5문장 끝!';$('gEnd').innerHTML=win(`평균 ${s}타/분${best?' · 최고 기록!':''}`)+'<button class="btn" data-act="type">다음 5문장</button>'}
+ show();
 }
 
 // 5. 플래시카드
@@ -1126,7 +1166,7 @@ function gSpeed(){
   $('gEnd').innerHTML=win(`시간 끝! ${score}문제 정답${best?' · 최고 기록!':''}`)+'<p class="sub">틀린 문제는 퀴즈 탭의 오답노트에 들어갔어요.</p><button class="btn" data-act="speed">다시 도전</button>'}
 }
 
-const GAMES={match:gMatch,seq:gSeq,sort:gSort,mem:gMem,flash:gFlash,speed:gSpeed};
+const GAMES={match:gMatch,seq:gSeq,sort:gSort,type:gType,flash:gFlash,speed:gSpeed};
 home.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>GAMES[b.dataset.g]());
 play.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='home')showHome();else if(GAMES[a])GAMES[a]()});
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.t!=='game')showHome()}));
