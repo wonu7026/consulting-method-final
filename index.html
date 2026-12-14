@@ -87,6 +87,17 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-ra
 .zone h4{margin:0 0 4px;width:100%;font-size:15px;color:var(--brand)}
 .bks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,180px),1fr));gap:10px;margin-bottom:12px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
+.sky{position:relative;height:min(52vh,440px);min-height:300px;border-radius:14px;overflow:hidden;background:linear-gradient(#1f5f8b,#8fc3e6 85%);margin-bottom:10px}
+.ground{position:absolute;left:0;right:0;bottom:0;height:6px;background:#c2410c}
+.drop{position:absolute;top:0;width:min(88%,360px);background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 16px rgba(0,0,0,.25);font-size:16px;line-height:1.45}
+.drop .dq span{color:#8a93a3}.drop .dq span.c{color:var(--ok)}.drop .dq span.w{color:var(--bad);background:var(--badbg)}
+.drop .da{margin-top:6px;font-weight:700;color:var(--brand);font-size:15px}
+.drop.p2{border:3px solid var(--brand)}.drop.p2 .dq{color:var(--ink)}
+.drop.ok{border:3px solid var(--ok);background:var(--okbg)}
+.drop.hit{border:3px solid var(--bad);background:var(--badbg)}
+.drop.bad{animation:shake .35s}
+.rstep{font-weight:700;color:var(--brand);margin-bottom:6px;min-height:22px}
+#rH{color:var(--bad);font-size:18px;letter-spacing:2px}
 .tprompt{font-size:18px;font-weight:600;background:var(--brand2);border-radius:12px;padding:16px;margin-bottom:12px}
 .tin{width:100%;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;font-family:inherit}
 .tin:focus{outline:none;border-color:var(--brand)}
@@ -308,7 +319,7 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-ra
    <button data-g="match"><b>짝 맞추기</b><small>용어와 뜻을 연결하기. 기록 시간 도전</small></button>
    <button data-g="seq"><b>순서 맞추기</b><small>단계 카드를 올바른 순서로 옮기기</small></button>
    <button data-g="sort"><b>분류하기</b><small>카드를 알맞은 바구니로 옮기기</small></button>
-   <button data-g="type"><b>타자 치기</b><small>뜻 보고 용어 쳐 넣기 · 핵심 문장 따라 치기</small></button>
+   <button data-g="type"><b>떨어지는 질문</b><small>바닥에 닿기 전에 질문 따라 치고 답 쓰기</small></button>
    <button data-g="flash"><b>플래시카드</b><small>앞면 보고 떠올린 뒤 뒤집어 확인</small></button>
    <button data-g="speed"><b>60초 스피드 퀴즈</b><small>객관식을 60초 동안 최대한 많이</small></button>
   </div>
@@ -987,7 +998,7 @@ const gsave=()=>{try{localStorage.setItem(GK,JSON.stringify(GR))}catch(e){}};
 const $=id=>document.getElementById(id);
 const play=$('gPlay'),home=$('gHome');
 let timers=[];
-const clearT=()=>{timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]};
+const clearT=()=>{GEN++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]};
 const byW=(arr,wi)=>{const w=$('gWeek').value;return w==='all'?arr:arr.filter(r=>String(r[wi])===w)};
 const wname=()=>$('gWeek').selectedOptions[0].textContent;
 const mk=(cls,txt)=>{const d=document.createElement('div');d.className=cls;d.textContent=txt;return d};
@@ -996,7 +1007,7 @@ function shake(el){el.classList.remove('bad');void el.offsetWidth;el.classList.a
 function showHome(){clearT();play.classList.add('hide');home.classList.remove('hide');renderRec()}
 function open(title,extra,html){clearT();home.classList.add('hide');play.classList.remove('hide');
  play.innerHTML=`<div class="gbar"><div><b>${title}</b> <span class="pill">${esc(wname())}</span></div><div class="row">${extra||''}<button class="btn ghost small" data-act="home">게임 목록</button></div></div>`+html;window.scrollTo(0,0)}
-function renderRec(){const r=[];if(GR.match)r.push(`짝 맞추기 최고 ${GR.match}초`);if(GR.recall)r.push(`용어 쳐 넣기 최고 ${GR.recall}점`);if(GR.cpm)r.push(`따라 치기 최고 ${GR.cpm}타`);if(GR.speed)r.push(`스피드 최고 ${GR.speed}문제`);if(GR.seq)r.push(`순서 맞추기 ${GR.seq.length}/${SEQ.length}개 완료`);if(GR.sort)r.push(`분류하기 ${GR.sort.length}/${SORT.length}개 완료`);$('gRec').textContent=r.length?'내 기록: '+r.join(' · '):''}
+function renderRec(){const r=[];if(GR.match)r.push(`짝 맞추기 최고 ${GR.match}초`);if(GR.rain)r.push(`떨어지는 질문 최고 ${GR.rain}점`);if(GR.speed)r.push(`스피드 최고 ${GR.speed}문제`);if(GR.seq)r.push(`순서 맞추기 ${GR.seq.length}/${SEQ.length}개 완료`);if(GR.sort)r.push(`분류하기 ${GR.sort.length}/${SORT.length}개 완료`);$('gRec').textContent=r.length?'내 기록: '+r.join(' · '):''}
 function pickNew(arr,key){const done=new Set(GR[key]||[]);const f=arr.filter(s=>!done.has(s[1]));return shuf(f.length?f:arr)[0]}
 function markDone(key,name){GR[key]=[...new Set([...(GR[key]||[]),name])];gsave()}
 
@@ -1068,60 +1079,69 @@ function gSort(){
  function finish(){markDone('sort',s[1]);$('gEnd').innerHTML=win(`완성! 실수 ${miss}번`)+'<button class="btn" data-act="sort">다음 문제</button>'}
 }
 
-// 4. 타자 치기
-let TMODE='recall';
-const typable=s=>String(s).replace(/<[^>]+>/g,'').replace(/[①②③④⑤⑥⑦⑧⑨]\s*/g,'').replace(/→/g,'>').replace(/←/g,'<').replace(/[·•]/g,', ').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[−–—]/g,'-').replace(/×/g,'x').replace(/Σ/g,'합').replace(/\s+/g,' ').replace(/\s+,/g,',').trim();
+// 4. 떨어지는 질문 (타자)
+const typable=s=>String(s).replace(/<[^>]+>/g,'').replace(/[①②③④⑤⑥⑦⑧⑨]\s*/g,'').replace(/→/g,'>').replace(/[·•]/g,', ').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[−–—]/g,'-').replace(/×/g,'x').replace(/Σ/g,'합').replace(/\s+/g,' ').replace(/\s+,/g,',').trim();
 const okChars=/^[ㄱ-ㆎ가-힣A-Za-z0-9\s.,'"()\-%>~\/:?!+=<&]+$/;
-function sentences(){
- const w=$('gWeek').value,out=[];
- WEEKS.forEach(W=>{if(w!=='all'&&String(W.w)!==w)return;W.sections.forEach(s=>s.items.forEach(([st,h])=>{if(st)out.push(typable(h))}))});
- ES.forEach(r=>{if(w!=='all'&&String(r[1])!==w)return;r[3].forEach(l=>out.push(typable(l)))});
- return out.filter(t=>t.length>=12&&t.length<=80&&okChars.test(t));
+let GEN=0;
+function rainDeck(){
+ const pr=byW(PAIRS,0).filter(p=>!/vs|‘/.test(p[1])&&p[1].length<=10).map(p=>({q:typable(p[2]),a:[p[1],p[1].split('(')[0]]}));
+ const sa=byW(SA,1).map(r=>({q:typable(r[2]),a:r[3],s:r[5]})).filter(c=>c.q.length<=48);
+ let d=pr.concat(sa).filter(c=>c.q.length>=4&&okChars.test(c.q));
+ if(d.length<6)d=PAIRS.filter(p=>!/vs|‘/.test(p[1])&&p[1].length<=10).map(p=>({q:typable(p[2]),a:[p[1],p[1].split('(')[0]]})).filter(c=>okChars.test(c.q));
+ return shuf(d);
 }
 function gType(){
- const modes=`<div class="row" style="margin-bottom:12px"><button class="btn small ${TMODE==='recall'?'':'ghost'}" data-tm="recall">뜻 보고 용어 쳐 넣기</button><button class="btn small ${TMODE==='copy'?'':'ghost'}" data-tm="copy">핵심 문장 따라 치기</button></div>`;
- if(TMODE==='recall')tRecall(modes);else tCopy(modes);
- play.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{TMODE=b.dataset.tm;gType()});
-}
-function tRecall(modes){
- const w=$('gWeek').value;
- let sa=byW(SA,1).map(r=>({p:r[2],a:r[3],e:r[4],s:r[5]}));
- let pr=byW(PAIRS,0).filter(p=>!/\s|vs|‘/.test(p[1])||p[1].length<=6).map(p=>({p:p[2],a:[p[1],p[1].split('(')[0]],e:''}));
- let deck=shuf(sa.concat(pr));if(deck.length<5)deck=shuf(SA.map(r=>({p:r[2],a:r[3],e:r[4],s:r[5]})));
- deck=deck.slice(0,10);let i=0,score=0,tried=false;
- open('타자 치기','<span class="score" id="gS">0점</span><span class="sub" id="gN"></span>',modes+
-  '<p class="sub">설명을 보고 정답 용어를 쳐서 Enter. 틀리면 정답을 보여 주고, 그대로 한 번 쳐야 넘어가요.</p><div class="tprompt" id="tP"></div><input class="tin" id="tI" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="정답 입력 후 Enter"><div id="tF" class="sub" style="margin-top:8px;min-height:24px"></div><div class="row" style="margin-top:8px"><button class="btn ghost small" id="tGive">모르겠어요</button></div><div id="gEnd"></div>');
- const P=$('tP'),I=$('tI'),F=$('tF');
- const show=()=>{if(i>=deck.length)return finish();const c=deck[i];tried=false;$('gN').textContent=`${i+1}/${deck.length}`;
-  P.innerHTML=`${c.s?'<span class="pill star">★예상문제</span> ':''}${esc(c.p)}`;I.value='';I.className='tin';F.textContent='';I.disabled=false;I.focus()};
- const reveal=c=>{tried=true;I.className='tin bad';F.innerHTML=`정답: <b>${esc(c.a[0])}</b> ${c.e?'· '+esc(c.e):''} — 정답을 쳐서 넘어가세요`;I.value='';I.focus()};
- const check=()=>{const c=deck[i];if(!c||I.disabled)return;const v=norm(I.value);if(!v)return;
-  if(c.a.some(a=>norm(a)===v)){if(!tried){score++;$('gS').textContent=score+'점'}I.className='tin ok';I.disabled=true;F.textContent=tried?'좋아요, 이제 외웠죠!':'정답!';i++;timers.push(setTimeout(show,tried?900:600))}
-  else{if(!tried)reveal(c);else{I.className='tin bad';shake(I)}}};
- I.addEventListener('keyup',e=>{if(e.key==='Enter'&&!e.isComposing)check()});
- $('tGive').onclick=()=>{if(deck[i]&&!I.disabled)reveal(deck[i])};
- function finish(){I.disabled=true;$('tGive').disabled=true;const best=!GR.recall||score>GR.recall;if(best){GR.recall=score;gsave()}
-  $('gEnd').innerHTML=win(`끝! 한 번에 맞힌 것 ${score}/${deck.length}${best?' · 최고 기록!':''}`)+'<button class="btn" data-act="type">다음 10문제</button>'}
- show();
-}
-function tCopy(modes){
- let pool=sentences();if(pool.length<3){$('gWeek').value='all';pool=sentences()}
- const list=shuf(pool).slice(0,5);let i=0,typed=0,t0=0;
- open('타자 치기','<span class="score" id="gS"></span><span class="sub" id="gN"></span>',modes+
-  '<p class="sub">위 문장을 똑같이 치세요. 다 맞게 치면 다음 문장으로 넘어가요. (→는 &gt;, ·는 쉼표로 바꿔 놓았어요)</p><div class="ttarget" id="tT"></div><input class="tin" id="tI" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="여기에 입력"><div class="row" style="margin-top:8px"><button class="btn ghost small" id="tSkip">건너뛰기</button></div><div id="gEnd"></div>');
- const T=$('tT'),I=$('tI');
- const paint=()=>{const t=list[i],v=I.value;T.innerHTML=[...t].map((ch,k)=>`<span class="${k<v.length?(v[k]===ch?'c':(k===v.length-1?'cur':'w')):(k===v.length?'cur':'')}">${esc(ch)}</span>`).join('')};
- const show=()=>{if(i>=list.length)return finish();$('gN').textContent=`${i+1}/${list.length}`;I.value='';I.className='tin';paint();I.focus()};
- const speed=()=>{const m=(Date.now()-t0)/60000;return m>0?Math.round(typed/m):0};
- let busy=false;
- const done=()=>{const t=list[i];if(busy||!t||I.value.trim()!==t)return;busy=true;typed+=t.length;I.className='tin ok';$('gS').textContent=speed()+'타/분';i++;timers.push(setTimeout(()=>{busy=false;show()},400))};
- I.addEventListener('input',e=>{if(!t0)t0=Date.now();paint();if(!e.isComposing)done()});
- I.addEventListener('compositionend',()=>{paint();done()});
- I.addEventListener('keyup',e=>{if(e.key==='Enter')done()});
- $('tSkip').onclick=()=>{i++;show()};
- function finish(){I.disabled=true;$('tSkip').disabled=true;const s=speed();const best=s&&(!GR.cpm||s>GR.cpm);if(best){GR.cpm=s;gsave()}
-  T.textContent='5문장 끝!';$('gEnd').innerHTML=win(`평균 ${s}타/분${best?' · 최고 기록!':''}`)+'<button class="btn" data-act="type">다음 5문장</button>'}
- show();
+ let deck=rainDeck(),di=0,score=0,lives=3,level=1,streak=0,cur=null,missed=[],raf=0;
+ open('떨어지는 질문','<span class="score" id="rS">0점</span><span class="sub" id="rL"></span><span id="rH" aria-label="남은 목숨"></span>',
+  '<p class="sub">질문이 바닥에 닿기 전에 ① 질문을 그대로 치고 ② 이어서 답을 쳐서 Enter. 바닥에 닿으면 목숨 하나가 줄어요.</p><div class="sky" id="rSky"><div class="ground"></div></div><div class="rstep" id="rStep"></div><input class="tin" id="rI" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="gEnd"></div>');
+ const sky=$('rSky'),I=$('rI'),step=$('rStep');
+ const hud=()=>{$('rS').textContent=score+'점';$('rL').textContent='레벨 '+level;$('rH').textContent='♥'.repeat(lives)+'♡'.repeat(3-lives)};
+ const paint=()=>{if(!cur)return;const t=cur.c.q,v=I.value;
+  cur.qEl.innerHTML=[...t].map((ch,k)=>`<span class="${k<v.length?(v[k]===ch?'c':(k===v.length-1?'':'w')):''}">${esc(ch)}</span>`).join('')};
+ function spawn(){
+  if(gen!==GEN)return;if(di>=deck.length){deck=rainDeck();di=0}
+  const c=deck[di++];const el=document.createElement('div');el.className='drop';
+  el.innerHTML=`${c.s?'<span class="pill star">★예상</span>':''}<div class="dq"></div><div class="da">답: ?</div>`;
+  sky.appendChild(el);el.style.left=Math.max(0,Math.random()*(sky.clientWidth-el.offsetWidth))+'px';
+  const secs=Math.max(7,(c.q.length*0.55+9)*Math.max(0.45,1-0.08*(level-1)));
+  cur={c,el,qEl:el.querySelector('.dq'),aEl:el.querySelector('.da'),phase:1,y:0,v:(sky.clientHeight-el.offsetHeight-6)/secs,last:performance.now()};
+  I.value='';I.className='tin';I.placeholder='① 위 질문을 그대로 치세요';step.textContent='① 질문 따라 치기';paint();I.focus();
+  cur.iv=setInterval(()=>tick(performance.now()),33);timers.push(cur.iv);
+ }
+ function tick(now){
+  if(gen!==GEN||!cur)return;
+  const dt=Math.min(1,(now-cur.last)/1000);cur.last=now;cur.y+=cur.v*dt;
+  const floor=sky.clientHeight-cur.el.offsetHeight-6;
+  if(cur.y>=floor){clearInterval(cur.iv);cur.el.style.top=floor+'px';return land()}
+  cur.el.style.top=cur.y+'px';
+ }
+ function land(){
+  const c=cur;cur=null;lives--;streak=0;missed.push(c.c);hud();
+  c.el.classList.add('hit');c.aEl.textContent='정답: '+c.c.a[0];I.className='tin bad';
+  timers.push(setTimeout(()=>{c.el.remove();if(lives<=0)return over();spawn()},1400));
+ }
+ function phase2(){cur.phase=2;cur.qEl.textContent=cur.c.q;cur.el.classList.add('p2');I.value='';I.className='tin';I.placeholder='② 답을 치고 Enter';step.textContent='② 답 쓰기';}
+ function solved(){
+  const c=cur;cur=null;clearInterval(c.iv);
+  const floor=sky.clientHeight-c.el.offsetHeight-6;const bonus=Math.round(10*(1-c.y/Math.max(1,floor)));
+  score+=10+bonus;streak++;if(streak%5===0)level++;hud();
+  c.el.classList.add('ok');c.aEl.textContent='정답! '+c.c.a[0];I.className='tin ok';
+  timers.push(setTimeout(()=>{c.el.remove();spawn()},700));
+ }
+ const tryQ=()=>{if(cur&&cur.phase===1&&norm(I.value)===norm(cur.c.q))phase2()};
+ I.addEventListener('input',e=>{if(!cur||cur.phase!==1)return;paint();if(!e.isComposing)tryQ()});
+ I.addEventListener('compositionend',()=>{if(cur&&cur.phase===1){paint();tryQ()}});
+ I.addEventListener('keyup',e=>{if(e.key!=='Enter'||e.isComposing||!cur)return;
+  if(cur.phase===1){tryQ();return}
+  const v=norm(I.value);if(!v)return;
+  if(cur.c.a.some(a=>norm(a)===v))solved();else{I.className='tin bad';shake(cur.el);I.select()}});
+ function over(){
+  I.disabled=true;step.textContent='';const best=!GR.rain||score>GR.rain;if(best){GR.rain=score;gsave()}
+  const seen=new Set();const list=missed.filter(c=>!seen.has(c.q)&&seen.add(c.q));
+  $('gEnd').innerHTML=win(`게임 끝! ${score}점 · 레벨 ${level}${best?' · 최고 기록!':''}`)+
+   (list.length?`<h3>놓친 질문 다시 보기</h3><ul class="pts">${list.map(c=>`<li>${esc(c.q)} → <b>${esc(c.a[0])}</b></li>`).join('')}</ul>`:'')+
+   '<button class="btn" data-act="type" style="margin-top:10px">다시 하기</button>'}
+ const gen=GEN;hud();timers.push(setTimeout(spawn,300));
 }
 
 // 5. 플래시카드
