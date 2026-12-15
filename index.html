@@ -89,14 +89,14 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-ra
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
 .sky{position:relative;height:min(52vh,440px);min-height:300px;border-radius:14px;overflow:hidden;background:linear-gradient(#1f5f8b,#8fc3e6 85%);margin-bottom:10px}
 .ground{position:absolute;left:0;right:0;bottom:0;height:6px;background:#c2410c}
-.drop{position:absolute;top:0;width:min(88%,360px);background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 16px rgba(0,0,0,.25);font-size:16px;line-height:1.45}
+.drop{position:absolute;top:0;width:min(94%,520px);background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 16px rgba(0,0,0,.25);font-size:16px;line-height:1.45}
 .drop .dq span{color:#8a93a3}.drop .dq span.c{color:var(--ok)}.drop .dq span.w{color:var(--bad);background:var(--badbg)}
 .drop .da{margin-top:6px;font-weight:700;color:var(--brand);font-size:15px}
 .drop.p2{border:3px solid var(--brand)}.drop.p2 .dq{color:var(--ink)}
 .drop.ok{border:3px solid var(--ok);background:var(--okbg)}
 .drop.hit{border:3px solid var(--bad);background:var(--badbg)}
 .drop.bad{animation:shake .35s}
-.rstep{font-weight:700;color:var(--brand);margin-bottom:6px;min-height:22px}
+.rlab{display:block;font-weight:700;color:var(--brand);margin:8px 0 4px;font-size:14px}.tin:disabled{opacity:.6}.drop .meta{font-size:12px;color:var(--sub);margin-bottom:2px}
 #rH{color:var(--bad);font-size:18px;letter-spacing:2px}
 .tprompt{font-size:18px;font-weight:600;background:var(--brand2);border-radius:12px;padding:16px;margin-bottom:12px}
 .tin{width:100%;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;font-family:inherit}
@@ -319,7 +319,7 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-ra
    <button data-g="match"><b>짝 맞추기</b><small>용어와 뜻을 연결하기. 기록 시간 도전</small></button>
    <button data-g="seq"><b>순서 맞추기</b><small>단계 카드를 올바른 순서로 옮기기</small></button>
    <button data-g="sort"><b>분류하기</b><small>카드를 알맞은 바구니로 옮기기</small></button>
-   <button data-g="type"><b>떨어지는 질문</b><small>바닥에 닿기 전에 질문 따라 치고 답 쓰기</small></button>
+   <button data-g="type"><b>떨어지는 질문</b><small>떨어지는 퀴즈 문제를 따라 치고, 바닥에 닿기 전에 답 쓰기</small></button>
    <button data-g="flash"><b>플래시카드</b><small>앞면 보고 떠올린 뒤 뒤집어 확인</small></button>
    <button data-g="speed"><b>60초 스피드 퀴즈</b><small>객관식을 60초 동안 최대한 많이</small></button>
   </div>
@@ -1084,28 +1084,31 @@ const typable=s=>String(s).replace(/<[^>]+>/g,'').replace(/[①②③④⑤⑥�
 const okChars=/^[ㄱ-ㆎ가-힣A-Za-z0-9\s.,'"()\-%>~\/:?!+=<&]+$/;
 let GEN=0;
 function rainDeck(){
- const pr=byW(PAIRS,0).filter(p=>!/vs|‘/.test(p[1])&&p[1].length<=10).map(p=>({q:typable(p[2]),a:[p[1],p[1].split('(')[0]]}));
- const sa=byW(SA,1).map(r=>({q:typable(r[2]),a:r[3],s:r[5]})).filter(c=>c.q.length<=48);
- let d=pr.concat(sa).filter(c=>c.q.length>=4&&okChars.test(c.q));
- if(d.length<6)d=PAIRS.filter(p=>!/vs|‘/.test(p[1])&&p[1].length<=10).map(p=>({q:typable(p[2]),a:[p[1],p[1].split('(')[0]]})).filter(c=>okChars.test(c.q));
+ const mk=rows=>rows.map(r=>({id:r[0],q:typable(r[2]),a:r[3],e:r[4],s:r[5]})).filter(c=>okChars.test(c.q));
+ let d=mk(byW(SA,1));if(d.length<5)d=mk(SA);
  return shuf(d);
 }
 function gType(){
- let deck=rainDeck(),di=0,score=0,lives=3,level=1,streak=0,cur=null,missed=[],raf=0;
+ let deck=rainDeck(),di=0,score=0,lives=3,level=1,streak=0,cur=null,missed=[];
  open('떨어지는 질문','<span class="score" id="rS">0점</span><span class="sub" id="rL"></span><span id="rH" aria-label="남은 목숨"></span>',
-  '<p class="sub">질문이 바닥에 닿기 전에 ① 질문을 그대로 치고 ② 이어서 답을 쳐서 Enter. 바닥에 닿으면 목숨 하나가 줄어요.</p><div class="sky" id="rSky"><div class="ground"></div></div><div class="rstep" id="rStep"></div><input class="tin" id="rI" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="gEnd"></div>');
- const sky=$('rSky'),I=$('rI'),step=$('rStep');
+  '<p class="sub">퀴즈 주관식 문제가 떨어져요. 바닥에 닿기 전에 ① 질문 칸에 질문을 그대로 치고 Enter → ② 답 칸에 답을 치고 Enter. 바닥에 닿으면 목숨 하나가 줄고, 그 문제는 오답노트에 들어가요.</p>'+
+  '<div class="sky" id="rSky"><div class="ground"></div></div>'+
+  '<label class="rlab" for="rQ">① 질문 따라 치기</label><input class="tin" id="rQ" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="떨어지는 질문을 그대로 치고 Enter">'+
+  '<label class="rlab" for="rA">② 답 쓰기</label><input class="tin" id="rA" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="질문을 다 치면 열려요" disabled>'+
+  '<div id="rF" class="sub" style="min-height:22px;margin-top:6px"></div><div id="gEnd"></div>');
+ const sky=$('rSky'),IQ=$('rQ'),IA=$('rA'),F=$('rF');
  const hud=()=>{$('rS').textContent=score+'점';$('rL').textContent='레벨 '+level;$('rH').textContent='♥'.repeat(lives)+'♡'.repeat(3-lives)};
- const paint=()=>{if(!cur)return;const t=cur.c.q,v=I.value;
+ const paint=()=>{if(!cur)return;const t=cur.c.q,v=IQ.value;
   cur.qEl.innerHTML=[...t].map((ch,k)=>`<span class="${k<v.length?(v[k]===ch?'c':(k===v.length-1?'':'w')):''}">${esc(ch)}</span>`).join('')};
  function spawn(){
   if(gen!==GEN)return;if(di>=deck.length){deck=rainDeck();di=0}
   const c=deck[di++];const el=document.createElement('div');el.className='drop';
-  el.innerHTML=`${c.s?'<span class="pill star">★예상</span>':''}<div class="dq"></div><div class="da">답: ?</div>`;
+  el.innerHTML=`<div class="meta">${WNAME[Q[c.id].w]}${c.s?' <span class="pill star">★예상문제</span>':''}</div><div class="dq"></div><div class="da">① 질문을 따라 치세요</div>`;
   sky.appendChild(el);el.style.left=Math.max(0,Math.random()*(sky.clientWidth-el.offsetWidth))+'px';
-  const secs=Math.max(7,(c.q.length*0.55+9)*Math.max(0.45,1-0.08*(level-1)));
+  const secs=Math.max(12,(c.q.length*0.7+14)*Math.max(0.5,1-0.08*(level-1)));
   cur={c,el,qEl:el.querySelector('.dq'),aEl:el.querySelector('.da'),phase:1,y:0,v:(sky.clientHeight-el.offsetHeight-6)/secs,last:performance.now()};
-  I.value='';I.className='tin';I.placeholder='① 위 질문을 그대로 치세요';step.textContent='① 질문 따라 치기';paint();I.focus();
+  IQ.value='';IQ.className='tin';IQ.disabled=false;IA.value='';IA.className='tin';IA.disabled=true;IA.placeholder='질문을 다 치면 열려요';F.textContent='';
+  paint();IQ.focus();
   cur.iv=setInterval(()=>tick(performance.now()),33);timers.push(cur.iv);
  }
  function tick(now){
@@ -1116,30 +1119,32 @@ function gType(){
   cur.el.style.top=cur.y+'px';
  }
  function land(){
-  const c=cur;cur=null;lives--;streak=0;missed.push(c.c);hud();
-  c.el.classList.add('hit');c.aEl.textContent='정답: '+c.c.a[0];I.className='tin bad';
-  timers.push(setTimeout(()=>{c.el.remove();if(lives<=0)return over();spawn()},1400));
+  const c=cur;cur=null;lives--;streak=0;missed.push(c.c);applyRes(c.c.id,false);save();hud();
+  c.el.classList.add('hit');c.aEl.textContent='정답: '+c.c.a[0];IQ.disabled=IA.disabled=true;
+  F.innerHTML=`놓쳤어요. 정답은 <b>${esc(c.c.a[0])}</b>${c.c.e?' · '+esc(c.c.e):''}`;
+  timers.push(setTimeout(()=>{c.el.remove();if(lives<=0)return over();spawn()},2200));
  }
- function phase2(){cur.phase=2;cur.qEl.textContent=cur.c.q;cur.el.classList.add('p2');I.value='';I.className='tin';I.placeholder='② 답을 치고 Enter';step.textContent='② 답 쓰기';}
+ function phase2(){cur.phase=2;cur.qEl.textContent=cur.c.q;cur.el.classList.add('p2');cur.aEl.textContent='② 답은?';
+  IQ.className='tin ok';IQ.disabled=true;IA.disabled=false;IA.placeholder='답을 치고 Enter';IA.focus();F.textContent=''}
  function solved(){
   const c=cur;cur=null;clearInterval(c.iv);
   const floor=sky.clientHeight-c.el.offsetHeight-6;const bonus=Math.round(10*(1-c.y/Math.max(1,floor)));
   score+=10+bonus;streak++;if(streak%5===0)level++;hud();
-  c.el.classList.add('ok');c.aEl.textContent='정답! '+c.c.a[0];I.className='tin ok';
-  timers.push(setTimeout(()=>{c.el.remove();spawn()},700));
+  c.el.classList.add('ok');c.aEl.textContent='정답! '+c.c.a[0];IA.className='tin ok';IA.disabled=true;
+  timers.push(setTimeout(()=>{c.el.remove();spawn()},800));
  }
- const tryQ=()=>{if(cur&&cur.phase===1&&norm(I.value)===norm(cur.c.q))phase2()};
- I.addEventListener('input',e=>{if(!cur||cur.phase!==1)return;paint();if(!e.isComposing)tryQ()});
- I.addEventListener('compositionend',()=>{if(cur&&cur.phase===1){paint();tryQ()}});
- I.addEventListener('keyup',e=>{if(e.key!=='Enter'||e.isComposing||!cur)return;
-  if(cur.phase===1){tryQ();return}
-  const v=norm(I.value);if(!v)return;
-  if(cur.c.a.some(a=>norm(a)===v))solved();else{I.className='tin bad';shake(cur.el);I.select()}});
+ IQ.addEventListener('input',()=>{if(cur&&cur.phase===1)paint()});
+ IQ.addEventListener('compositionend',()=>{if(cur&&cur.phase===1)paint()});
+ IQ.addEventListener('keyup',e=>{if(e.key!=='Enter'||e.isComposing||!cur||cur.phase!==1)return;
+  if(norm(IQ.value)===norm(cur.c.q))phase2();else{IQ.className='tin bad';shake(cur.el);F.textContent='질문과 다른 글자가 있어요. 빨간 글자를 고쳐 주세요.'}});
+ IA.addEventListener('keyup',e=>{if(e.key!=='Enter'||e.isComposing||!cur||cur.phase!==2)return;
+  const v=norm(IA.value);if(!v)return;
+  if(cur.c.a.some(a=>norm(a)===v))solved();else{IA.className='tin bad';shake(cur.el);F.textContent='틀렸어요. 바닥에 닿기 전에 다시 쳐 보세요.';IA.select()}});
  function over(){
-  I.disabled=true;step.textContent='';const best=!GR.rain||score>GR.rain;if(best){GR.rain=score;gsave()}
-  const seen=new Set();const list=missed.filter(c=>!seen.has(c.q)&&seen.add(c.q));
+  IQ.disabled=IA.disabled=true;F.textContent='';const best=!GR.rain||score>GR.rain;if(best){GR.rain=score;gsave()}
+  const seen=new Set();const list=missed.filter(c=>!seen.has(c.id)&&seen.add(c.id));
   $('gEnd').innerHTML=win(`게임 끝! ${score}점 · 레벨 ${level}${best?' · 최고 기록!':''}`)+
-   (list.length?`<h3>놓친 질문 다시 보기</h3><ul class="pts">${list.map(c=>`<li>${esc(c.q)} → <b>${esc(c.a[0])}</b></li>`).join('')}</ul>`:'')+
+   (list.length?`<h3>놓친 문제 (오답노트에 추가됨)</h3><ul class="pts">${list.map(c=>`<li>${esc(c.q)} → <b>${esc(c.a[0])}</b></li>`).join('')}</ul>`:'')+
    '<button class="btn" data-act="type" style="margin-top:10px">다시 하기</button>'}
  const gen=GEN;hud();timers.push(setTimeout(spawn,300));
 }
