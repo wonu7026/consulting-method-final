@@ -67,6 +67,7 @@ label.ck{font-size:14px;color:var(--sub);display:inline-flex;gap:6px;align-items
 select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:14px}
 .mtx{display:grid;grid-template-columns:40px 1fr 1fr;grid-template-rows:1fr 1fr 34px;gap:4px;max-width:420px;height:260px;margin:10px 0}
 .mtx div{border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:14px;padding:6px}
+.vid{background:#fff8ec;border:2px solid #f3c98b;border-radius:12px;padding:4px 14px 10px;margin:8px 0 14px}.vid h3{color:var(--star)}
 .ax{writing-mode:vertical-rl;transform:rotate(180deg);color:var(--sub)}
 .gmenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
 .gmenu button{text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;font:inherit;color:inherit}
@@ -731,6 +732,46 @@ const WEEKS = [
  ]}
 ];
 
+// ===== 영상 강조 포인트 (강의 영상 받아쓰기에서 교수님이 "중요·핵심·꼭·반드시"라고 한 부분) =====
+const VID={
+1:['컨설팅 정의에서 중요한 단어는 <b>‘체계적으로’</b>와 <b>‘근거에 기반한’</b>',
+ '컨설턴트의 핵심 = <b>외부자라는 위치 + 구조화된 방법론</b>. 컨설팅은 혼자 답을 만드는 일이 아니라 <b>고객과 대화하며 함께 만드는 과정</b> (“꼭 기억”)',
+ '컨설팅 유형은 산업이 아니라 <b>어떤 질문에 답하는가</b>로 구분',
+ '컨설턴트에게는 전문 지식보다 <b>문제를 구조화하고 사실에 근거해 설득하는 역량</b>이 더 중요',
+ '<b>산출물이 없으면 그 단계는 수행된 것이 아니다</b> — “컨설팅은 산출물로 말한다”',
+ 'As-Is는 단순 현황 나열이 아니다. Gap 분석 = 차이 + <b>근본 원인 + 크기·중요도</b>까지, 영향도·시급성으로 핵심 Gap 우선순위',
+ 'As-Is · To-Be · Gap · Initiative = 컨설팅 전반에서 <b>가장 중요한 용어</b>',
+ '성공 여부는 수행 성과보다 <b>문제가 실제로 해결·개선되었느냐</b>로 판단 (“꼭 생각”). 고객의 적극적 참여도 아주 중요'],
+2:['<b>현상을 문제로 착각</b>하지 말 것. 제대로 된 원인 파악이 중요',
+ 'MECE에서 가장 중요한 것은 <b>분류 기준을 하나로 통일</b>하는 것. 누락이 있는지 꼭 체크',
+ '이슈트리의 최상위 이슈는 <b>반드시 이슈정의서의 질문 그대로</b> 가져온다. 두 문서가 일치하는지 반드시 확인',
+ '이슈정의서·이슈트리는 한 번 쓰고 끝나는 문서가 아니라 <b>반드시 검토를 거쳐 완성</b>하는 문서'],
+3:['가설과 추측을 구분하는 핵심은 <b>검증 가능성</b>. 항상 “어떤 데이터로 확인할 것인가?”를 묻는 습관',
+ '핵심 메시지: <b>가설 → 필요 데이터 → 분석 방법</b>이 순서대로 이어져야 한다',
+ '분석 우선순위는 <b>영향력과 데이터 확보 용이성</b> 두 기준을 반드시 함께 본다',
+ 'Work Plan은 칸이 하나라도 비면 다음 단계로 넘어가기 어렵다 → <b>모든 칸을 채운다</b>'],
+4:['숫자는 그냥 나열하면 의미가 없다 → <b>반드시 비교 기준</b>이 있어야 한다',
+ '핵심 메시지: 정량과 정성은 <b>대부분 조합해서</b> 사용. 정량만 정확하다고 생각하지 말 것',
+ '인터뷰 기록은 <b>팩트와 의견을 구분</b>, 의견은 팩트체크 후 사용 (“아주 중요”). 마지막엔 “묻지 않았지만 하고 싶은 말씀이 있으신가요?”',
+ '5 Whys의 각 답에는 <b>반드시 팩트 근거</b>. 꼭 다섯 번일 필요는 없다',
+ '분석 결과는 숫자로 끝내지 말고 <b>의사결정자가 행동할 수 있는 시사점</b>으로. 데이터 출처는 꼭 적는다'],
+5:['핵심 메시지: 수렴은 아이디어를 버리는 것이 아니라 <b>근거를 가지고 소수 후보로 좁히는 것</b>',
+ '핵심 메시지: To-Be는 <b>As-Is와 같은 항목으로 나란히</b> 놓고 설계. <b>실현 가능성</b>이 가장 중요한 포인트',
+ '효과는 수치로 표현하고 <b>가정을 반드시 밝힌다</b>',
+ '발표는 <b>결론부터</b> (“이것만 꼭 기억”). 소리 내서 최소 10번 연습, 예상 질문 대비',
+ '설계서는 <b>읽는 사람(독자)이 누구인지</b> 꼭 생각. 원인–방안–효과의 <b>연결성</b>이 중요, 주변 피드백 받기'],
+6:['평가는 보통 <b>두 가지 기준(2x2)</b>으로 묶어서 한다 (“항상 강조”). 기준이 반드시 필요',
+ '점수마다 <b>근거를 꼭 기록</b>. 비교표 구조는 깔끔하게',
+ '<b>필수 기준은 의사결정자와 반드시 사전 확인</b>. 동점일 때의 기준도 미리 필요',
+ '평가 <b>전에</b> 기준·가중치 합의, 같은 척도를 모든 대안에 적용. 선호 대안이 이기도록 <b>사후에 기준·점수를 바꾸면 안 된다</b>'],
+7:['실행 과제는 <b>단순하고 쉽게</b> — 그래야 실행되고 KPI로 연결된다',
+ 'KPI는 <b>핵심적인 것 2~3개만</b>. 너무 많으면 목표가 흐려진다. 알맞은 점검 주기 설정이 중요',
+ '변화관리가 중요한 이유: 실행 단계 문제의 상당수가 사람. 첫 단계는 <b>누가 왜 저항하는지 원인 파악</b>',
+ '<b>성과는 꼭 공유</b>해야 한다 (“계속 강조”) — 공유하지 않으면 동력을 잃는다. Quick Win 뒤엔 반드시 다음 단계로 확장',
+ '책임자를 정하지 않으면 실행할 수 없다. 로드맵의 핵심 = <b>모든 과제가 시기 순서에 맞게 배치</b>']
+};
+WEEKS.forEach(W=>{if(VID[W.w])W.sections.unshift({h:'영상에서 교수님이 강조한 말',vid:1,items:VID[W.w].map(t=>['★',t])})});
+
 // ===== 게임 데이터 (강의교재·필기·퀴즈 내용에서만 뽑음) =====
 // 순서 맞추기: [주차(0=필기), 제목, [정답 순서...], 별표]
 const SEQ = [
@@ -975,7 +1016,7 @@ function renderWeeks(w){
  document.getElementById('weekBtns').innerHTML=WEEKS.map(x=>`<button class="btn ${x.w===w?'':'ghost'} small" onclick="renderWeeks(${x.w})">${x.w}차 · ${x.video}</button>`).join('');
  const W=WEEKS.find(x=>x.w===w);
  const qs=MC.filter(r=>r[1]===w).length+SA.filter(r=>r[1]===w).length;
- document.getElementById('weekBody').innerHTML=`<div class="card"><h2>${W.w}차시 (${W.video} 영상) · ${W.title}</h2><div>${W.lec.map(l=>`<span class="pill">${l}</span>`).join('')}</div><p class="sub">★ = 시험에 나올 가능성이 높은 부분 · 이 주차 문제 ${qs}개</p>${W.sections.map(s=>`<h3>${s.h}</h3><ul class="pts">${s.items.map(i=>`<li class="${i[0]?'st':''}">${i[1]}</li>`).join('')}</ul>`).join('')}<div class="row" style="margin-top:14px"><button class="btn small" onclick="weekQuiz(${w})">이 주차 문제만 풀기</button></div></div>`;
+ document.getElementById('weekBody').innerHTML=`<div class="card"><h2>${W.w}차시 (${W.video} 영상) · ${W.title}</h2><div>${W.lec.map(l=>`<span class="pill">${l}</span>`).join('')}</div><p class="sub">★ = 시험에 나올 가능성이 높은 부분 · 이 주차 문제 ${qs}개</p>${W.sections.map(s=>`${s.vid?'<div class="vid">':''}<h3>${s.h}</h3>${s.vid?'<p class="sub" style="margin:0 0 6px">강의 영상에서 교수님이 “중요·핵심·꼭·반드시”라고 말한 부분</p>':''}<ul class="pts">${s.items.map(i=>`<li class="${i[0]?'st':''}">${i[1]}</li>`).join('')}</ul>${s.vid?'</div>':''}`).join('')}<div class="row" style="margin-top:14px"><button class="btn small" onclick="weekQuiz(${w})">이 주차 문제만 풀기</button></div></div>`;
 }
 function weekQuiz(w){
  const sets={mc:shuf(ALL.mc.filter(i=>Q[i].w===w)),sa:shuf(ALL.sa.filter(i=>Q[i].w===w)),es:shuf(ALL.es.filter(i=>Q[i].w===w))};
