@@ -1618,7 +1618,7 @@ document.querySelectorAll('main table').forEach(t=>{if(t.closest('#history')||t.
     w.document.title='컨설팅방법론 기말 대비';
     w.document.body.style.cssText='margin:0;height:100vh;overflow:hidden';
     const f=w.document.createElement('iframe');
-    const u=new URL(location.href);u.searchParams.set('pip','1');u.hash='';
+    const u=new URL(location.href);u.searchParams.set('pip','1');u.searchParams.set('v',Date.now());u.hash='';
     f.src=u.href;f.style.cssText='border:0;width:100%;height:100%;display:block';
     w.document.body.appendChild(f);
     w.addEventListener('pagehide',()=>{sitePip=null});
