@@ -1473,7 +1473,7 @@ document.querySelectorAll('main table').forEach(t=>{if(t.closest('#history')||t.
 // ===== 헤더 높이 (모바일 주차 버튼 고정용) =====
 {const hh=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');hh();addEventListener('resize',hh)}
 // ===== PIP: 작은 창에 암기 카드 띄우기 =====
-{
+(()=>{
  const strip=s=>String(s).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
  const DECKS={
   pair:{n:'용어 카드',make:w=>PAIRS.filter(p=>w==='all'||p[0]==w).map(p=>({w:p[0],a:p[1],b:p[2]}))},
@@ -1580,7 +1580,7 @@ document.querySelectorAll('main table').forEach(t=>{if(t.closest('#history')||t.
   // 문서 PIP가 없는 브라우저(아이폰 등): 사이트를 띄울 수 없어 카드 영상 PIP로 대신
   note('이 브라우저는 사이트 자체를 작은 창으로 띄우는 기능이 없어요. 대신 카드 영상 PIP를 쓸 수 있어요.');
   sh.hidden=!sh.hidden;if(!sh.hidden){if(!deck.length)build();ensure()}};
-}
+})();
 // ===== 긴 목록의 " / " 를 모바일에서 줄바꿈 =====
 function splitSl(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
  const p=n.parentElement;if(!p||!p.closest('ul.pts li,details li')||p.closest('.sl,.en,table'))return NodeFilter.FILTER_REJECT;
