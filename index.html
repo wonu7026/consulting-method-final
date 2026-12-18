@@ -115,6 +115,16 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-ra
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @media (prefers-reduced-motion:reduce){.gcard.bad{animation:none}.tbar div{transition:none}}
 @media (max-width:600px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.gcard{font-size:14px;padding:8px}}
+/* 모바일: 표를 행별 카드로 */
+@media (max-width:640px){
+ table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+ table.stack tr:first-child{display:none}
+ table.stack tr{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:8px 12px;background:#fff}
+ table.stack td{border:none;padding:2px 0}
+ table.stack td::before{content:attr(data-label);display:inline-block;color:var(--sub);background:var(--brand2);font-size:12px;font-weight:700;padding:0 6px;border-radius:4px;margin-right:6px}
+ table.stack td:first-child{font-weight:700;color:var(--brand);font-size:15px;padding-bottom:4px}
+ table.stack td:first-child::before{display:none}
+}
 /* 영어 발음 메모 */
 .en{position:relative;cursor:pointer;border-bottom:1px dotted #8a94a6;padding-right:5px}
 .en::after{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 5px 5px 0;border-color:transparent #d93025 transparent transparent}
@@ -1422,6 +1432,10 @@ renderRec();
 }
 </script>
 <script>
+// ===== 모바일 표: 각 칸에 머리글 이름 붙이기 =====
+document.querySelectorAll('main table').forEach(t=>{if(t.closest('#history')||t.rows.length<3)return;
+ const hs=[...t.rows[0].cells].map(c=>c.textContent.trim());t.classList.add('stack');
+ [...t.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.label=hs[i]||''))});
 // ===== 영어 용어 발음 메모 (누르면 한글 발음 + 소리) =====
 {
  const keys=Object.keys(PRON).sort((a,b)=>b.length-a.length);
