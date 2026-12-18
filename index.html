@@ -115,6 +115,13 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-ra
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @media (prefers-reduced-motion:reduce){.gcard.bad{animation:none}.tbar div{transition:none}}
 @media (max-width:600px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.gcard{font-size:14px;padding:8px}}
+/* 영어 발음 메모 */
+.en{position:relative;cursor:pointer;border-bottom:1px dotted #8a94a6;padding-right:5px}
+.en::after{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 5px 5px 0;border-color:transparent #d93025 transparent transparent}
+.en.on{background:#fff4c2;border-radius:3px}
+#enPop{position:fixed;z-index:120;background:#fffbe6;border:1px solid #e6c84f;box-shadow:0 4px 14px rgba(0,0,0,.18);border-radius:8px;padding:8px 10px;max-width:min(300px,88vw);font-size:14px;line-height:1.45;color:var(--ink)}
+#enPop b{font-size:16px}#enPop .pr{font-size:17px;color:#b45309;font-weight:700}#enPop .mn{color:var(--sub);font-size:13px}
+#enPop button{margin-left:6px;border:1px solid #e6c84f;background:#fff;border-radius:999px;padding:2px 10px;cursor:pointer;font-size:14px}
 </style>
 </head>
 <body>
@@ -978,6 +985,90 @@ const MV = [
 ['v-mx-12',7,'카페 A사 R&R의 역할과 업무 연결로 옳지 않은 것은?',['바리스타·아르바이트 – 최종 승인과 혜택 비용 한도 관리','사장(총괄) – 최종 승인과 혜택 비용 한도 관리','매니저(운영) – 쿠폰 설정과 일정 관리','바리스타·아르바이트(현장) – 고객 안내와 반응 수집'],0,'최종 승인·비용 한도는 사장(총괄).',1,'mx-12'],
 ];
 
+// ===== 영어 용어 발음 사전 =====
+// 용어: [한글 발음, 뜻(선택), 읽어 줄 영어(선택)]
+const PRON = {
+'Action':['액션','실행 활동'],
+'Action Plan':['액션 플랜','실행계획'],
+'AI':['에이아이','Artificial Intelligence, 인공지능'],
+'Analysis':['어낼러시스','분석'],
+'Analysis Question':['어낼러시스 퀘스천','분석 질문'],
+'Analyst':['애널리스트','분석가'],
+'Approach':['어프로치','접근법'],
+'As-Is':['애즈 이즈','현재 상태','as is'],
+'To-Be':['투 비','목표 상태','to be'],
+'Gap':['갭','차이'],
+'Initiative':['이니셔티브','개선과제'],
+'BPM':['비피엠','Business Process Management, 업무 프로세스 관리','B P M'],
+'Collectively Exhaustive':['컬렉티블리 이그조스티브','전체적으로 빠짐없이'],
+'Mutually Exclusive':['뮤추얼리 익스클루시브','서로 겹치지 않게'],
+'Communication':['커뮤니케이션','소통·보고'],
+'Confirmation Bias':['컨퍼메이션 바이어스','확증편향'],
+'Consultant':['컨설턴트'],
+'Data':['데이터','자료'],
+'DX':['디엑스','Digital Transformation, 디지털 전환','D X'],
+'ERP':['이알피','Enterprise Resource Planning, 전사적 자원관리','E R P'],
+'Execution':['엑서큐션','실행'],
+'Fact':['팩트','사실'],
+'Fact Pack':['팩트 팩','분석 사실 묶음'],
+'Feasibility':['피저빌리티','실행 가능성'],
+'Feasibility Matrix':['피저빌리티 매트릭스','실행가능성 매트릭스'],
+'Matrix':['매트릭스','표·행렬'],
+'Finding':['파인딩','발견'],
+'Fishbone':['피시본','생선뼈 모양 원인 분석도(특성요인도)'],
+'Fishbone Diagram':['피시본 다이어그램','특성요인도'],
+'5 Whys':['파이브 와이즈','왜를 5번 묻기','five whys'],
+'Five Whys':['파이브 와이즈','왜를 5번 묻기'],
+'Whys':['와이즈','왜? 의 복수'],
+'Why-Why':['와이 와이','왜-왜 분석','why why'],
+'Why':['와이','왜'],
+'Flow':['플로우','흐름'],
+'HR':['에이치알','Human Resources, 인사','H R'],
+'Hypothesis':['하이포시시스','가설'],
+'Hypothesis-driven':['하이포시시스 드리븐','가설 기반','hypothesis driven'],
+'Impact':['임팩트','영향력'],
+'Insight':['인사이트','통찰'],
+'Issue':['이슈','해결해야 할 문제'],
+'Issue Tree':['이슈 트리','이슈를 나무처럼 나눈 구조도'],
+'Issue Analysis Plan':['이슈 어낼러시스 플랜','이슈 분석 계획'],
+'IT':['아이티','Information Technology, 정보기술','I T'],
+'KPI':['케이피아이','Key Performance Indicator, 핵심성과지표','K P I'],
+'Logic Tree':['로직 트리','수식·논리로 나눈 구조도'],
+'M&A':['엠앤에이','Mergers and Acquisitions, 인수합병','M and A'],
+'MECE':['미씨','Mutually Exclusive, Collectively Exhaustive (겹치지 않고 빠짐없이)','mee see'],
+'One-pager':['원 페이저','한 장 요약 문서','one pager'],
+'Output':['아웃풋','산출물'],
+'POS':['포스','Point of Sale, 판매시점 결제 시스템','pos'],
+'Problem':['프라블럼','문제'],
+'Problem Statement':['프라블럼 스테이트먼트','이슈정의서'],
+'Problem-solving':['프라블럼 솔빙','문제해결','problem solving'],
+'Leader':['리더','이끄는 사람'],
+'Pyramid Principle':['피라미드 프린서플','결론부터 말하는 피라미드 원칙'],
+'Quick Win':['퀵 윈','바로 성과를 내는 과제'],
+'R&R':['알앤알','Role and Responsibility, 역할과 책임','R and R'],
+'Relevant':['렐러번트','연관성 있는'],
+'Risk':['리스크','위험'],
+'Roadmap':['로드맵','추진 일정표'],
+'Root Cause':['루트 코즈','근본 원인'],
+'Cause':['코즈','원인'],
+'SCM':['에스씨엠','Supply Chain Management, 공급망 관리','S C M'],
+'So What':['소 왓','그래서 무엇을 해야 하는가'],
+'Solution':['솔루션','해결방안'],
+'Specific':['스퍼시픽','구체적인'],
+'Structure':['스트럭처','구조화'],
+'Symptom':['심텀','겉으로 드러난 현상'],
+'Task':['태스크','세부과제'],
+'Task List':['태스크 리스트','과제 목록'],
+'Testable':['테스터블','검증 가능한'],
+'Work Plan':['워크 플랜','분석 작업 계획'],
+'Bias':['바이어스','편향'],
+'Consulting':['컨설팅'],
+'Strategy':['스트래티지','전략'],
+'Process':['프로세스','업무 흐름'],
+'What':['왓','무엇'],
+'Q.W':['퀵 윈','Quick Win','quick win'],
+};
+
 </script>
 <script>
 const WNAME={0:'종합(필기)',1:'1차·9주',2:'2차·10주',3:'3차·11주',4:'4차·12주',5:'5차·13주',6:'6차·14주',7:'7차·15주'};
@@ -1328,6 +1419,51 @@ home.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>GAMES[b.dataset.g]())
 play.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='home')showHome();else if(GAMES[a])GAMES[a]()});
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.t!=='game')showHome()}));
 renderRec();
+}
+</script>
+<script>
+// ===== 영어 용어 발음 메모 (누르면 한글 발음 + 소리) =====
+{
+ const keys=Object.keys(PRON).sort((a,b)=>b.length-a.length);
+ const escR=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const RX=new RegExp('(?<![A-Za-z])('+keys.map(escR).join('|')+')(?![A-Za-z])','g');
+ const SKIP='script,style,textarea,input,select,button,.en,header,#enPop,#gPlay .drop,#gPlay .gcard,#gPlay .zone,#gPlay .tprompt';
+ function annotate(root){
+  if(!root)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
+   if(!/[A-Za-z]/.test(n.nodeValue))return NodeFilter.FILTER_REJECT;
+   const p=n.parentElement;if(!p||p.closest(SKIP))return NodeFilter.FILTER_REJECT;
+   if(p.closest('#gPlay')&&!p.closest('.flash'))return NodeFilter.FILTER_REJECT;
+   RX.lastIndex=0;return RX.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+  const list=[];while(w.nextNode())list.push(w.currentNode);
+  list.forEach(n=>{const s=n.nodeValue,f=document.createDocumentFragment();let last=0;RX.lastIndex=0;let m;
+   while((m=RX.exec(s))){if(m.index>last)f.appendChild(document.createTextNode(s.slice(last,m.index)));
+    const sp=document.createElement('span');sp.className='en';sp.dataset.k=m[1];sp.textContent=m[1];sp.tabIndex=0;f.appendChild(sp);last=m.index+m[1].length}
+   if(last<s.length)f.appendChild(document.createTextNode(s.slice(last)));n.parentNode.replaceChild(f,n)});
+ }
+ let voice=null;
+ function pickVoice(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));voice=vs.find(v=>/en-US/i.test(v.lang))||vs[0]||null}
+ if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+ function say(k){if(!window.speechSynthesis){note('이 브라우저는 소리 읽기를 지원하지 않아요.');return}
+  const d=PRON[k];speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((d&&d[2])||k);u.lang='en-US';u.rate=0.85;if(voice)u.voice=voice;speechSynthesis.speak(u)}
+ let pop=null,cur=null;
+ function close(){if(pop)pop.remove();pop=null;if(cur)cur.classList.remove('on');cur=null}
+ function open(el){close();const k=el.dataset.k,d=PRON[k]||[''];cur=el;el.classList.add('on');
+  pop=document.createElement('div');pop.id='enPop';
+  pop.innerHTML=`<b>${esc(k)}</b><button type="button" aria-label="발음 듣기">🔊 듣기</button><div class="pr">${esc(d[0])}</div>${d[1]?`<div class="mn">${esc(d[1])}</div>`:''}`;
+  pop.querySelector('button').onclick=e=>{e.stopPropagation();say(k)};
+  document.body.appendChild(pop);
+  const r=el.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let x=Math.min(Math.max(8,r.left),innerWidth-pw-8),y=r.bottom+6;if(y+ph>innerHeight-8)y=r.top-ph-6;
+  pop.style.left=x+'px';pop.style.top=Math.max(8,y)+'px';say(k)}
+ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('.en');
+  if(el){e.preventDefault();e.stopPropagation();if(cur===el)close();else open(el);return}
+  if(pop&&!pop.contains(e.target))close()},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close();else if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('en')){e.preventDefault();open(e.target)}});
+ addEventListener('scroll',close,{passive:true});
+ const main=document.querySelector('main');let t=null;
+ new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>annotate(main),30)}).observe(main,{childList:true,subtree:true,characterData:true});
+ annotate(main);
 }
 </script>
 </body>
