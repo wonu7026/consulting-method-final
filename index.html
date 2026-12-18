@@ -125,8 +125,42 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-ra
  table.stack td:first-child{font-weight:700;color:var(--brand);font-size:15px;padding-bottom:4px}
  table.stack td:first-child::before{display:none}
 }
+/* 모바일 전체 다듬기 */
+@media (max-width:640px){
+ header{padding:10px 12px 8px}
+ header h1{font-size:15px}
+ nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:6px -12px 0;padding:0 12px}
+ nav::-webkit-scrollbar{display:none}
+ nav button{flex:none;padding:5px 11px;font-size:13px}
+ main{padding:12px 8px 80px}
+ .card{padding:14px 12px;border-radius:10px}
+ .card .q{padding:12px 12px}
+ h2{font-size:18px}
+ #weekBtns{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+ #weekBtns::-webkit-scrollbar{display:none}
+ #weekBtns button{flex:none}
+ .card:has(#weekBtns){position:sticky;top:var(--hh,76px);z-index:5;padding:8px 10px;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+ .vid{padding:2px 8px 8px;margin:6px -4px 12px}
+ ul.pts li{padding:8px 6px 8px 24px;font-size:15px}
+ ul.pts li::before{left:8px}
+ ul.pts li.st::before{left:5px}
+ .sl{display:block;height:4px;overflow:hidden;color:transparent}
+ .flow{flex-direction:column;align-items:stretch;gap:3px}
+ .flow span.b,.flow span.r{text-align:center}
+ .flow .a{transform:rotate(90deg);align-self:center;line-height:1.1}
+ details ul{padding-left:18px}
+}
+/* PIP */
+header button.pipb{position:absolute;right:16px;top:12px;background:#ffd66b;color:#3b2f00;border:none;border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px;cursor:pointer}
+header h1{padding-right:84px}
+@media (max-width:640px){header button.pipb{right:10px;top:8px;padding:3px 10px}header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+#pipSheet{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(420px,94vw);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 16px;z-index:130}
+#pipSheet h3{margin:0 0 6px}
+#pipSheet label{display:block;margin:8px 0 2px;font-size:13px;color:var(--sub)}
+#pipSheet select{width:100%;padding:7px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+#pipSheet canvas{width:100%;border-radius:8px;border:1px solid var(--line);margin-top:10px;display:block}
 /* 영어 발음 메모 */
-.en{position:relative;cursor:pointer;border-bottom:1px dotted #8a94a6;padding-right:5px}
+.en{position:relative;cursor:pointer;padding-right:5px}
 .en::after{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 5px 5px 0;border-color:transparent #d93025 transparent transparent}
 .en.on{background:#fff4c2;border-radius:3px}
 #enPop{position:fixed;z-index:120;background:#fffbe6;border:1px solid #e6c84f;box-shadow:0 4px 14px rgba(0,0,0,.18);border-radius:8px;padding:8px 10px;max-width:min(300px,88vw);font-size:14px;line-height:1.45;color:var(--ink)}
@@ -1436,6 +1470,86 @@ renderRec();
 document.querySelectorAll('main table').forEach(t=>{if(t.closest('#history')||t.rows.length<3)return;
  const hs=[...t.rows[0].cells].map(c=>c.textContent.trim());t.classList.add('stack');
  [...t.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.label=hs[i]||''))});
+// ===== 헤더 높이 (모바일 주차 버튼 고정용) =====
+{const hh=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');hh();addEventListener('resize',hh)}
+// ===== PIP: 작은 창에 암기 카드 띄우기 =====
+{
+ const strip=s=>String(s).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+ const DECKS={
+  pair:{n:'용어 카드',make:w=>PAIRS.filter(p=>w==='all'||p[0]==w).map(p=>({w:p[0],a:p[1],b:p[2]}))},
+  sa:{n:'주관식 문제',make:w=>SA.filter(r=>w==='all'||r[1]==w).map(r=>({w:r[1],a:r[2].replace(/\s*\([^)]*\)\s*$/,''),b:'정답: '+r[3][0]}))},
+  vid:{n:'교수님이 강조한 말',make:w=>Object.keys(VID).filter(k=>w==='all'||k==w).flatMap(k=>VID[k].map(t=>({w:+k,a:strip(t)})))},
+  var:{n:'기출변형 정답',make:w=>MV.filter(r=>w==='all'||r[1]==w).map(r=>({w:r[1],a:r[2],b:'정답: '+r[3][r[4]]}))}
+ };
+ const C=document.createElement('canvas');C.width=640;C.height=360;const X=C.getContext('2d');
+ const V=document.createElement('video');V.muted=true;V.playsInline=true;V.setAttribute('playsinline','');V.autoplay=true;
+ V.style.cssText='position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;bottom:0;left:0';document.body.appendChild(V);
+ let deck=[],i=0,t0=0,paused=false,per=10,name='',tick=null,started=false;
+ function wrap(text,maxW,font){X.font=font;const out=[];let line='';
+  for(const word of text.split(/(\s+)/)){if(!word)continue;
+   if(X.measureText(line+word).width<=maxW){line+=word;continue}
+   if(line.trim())out.push(line.trim()),line='';
+   if(X.measureText(word).width<=maxW){line=word.trimStart();continue}
+   for(const ch of word){if(X.measureText(line+ch).width>maxW){out.push(line);line=''}line+=ch}}
+  if(line.trim())out.push(line.trim());return out}
+ function block(text,y,maxH,size,color,weight){let s=size,lines;
+  do{lines=wrap(text,580,`${weight} ${s}px "Apple SD Gothic Neo","Malgun Gothic",sans-serif`);if(lines.length*s*1.35<=maxH)break;s-=2}while(s>14);
+  X.fillStyle=color;X.textAlign='center';X.textBaseline='top';const h=lines.length*s*1.35;let yy=y+(maxH-h)/2;
+  lines.forEach(l=>{X.fillText(l,320,yy);yy+=s*1.35})}
+ function draw(){const c=deck[i];X.fillStyle='#fff';X.fillRect(0,0,640,360);
+  X.fillStyle='#1f5f8b';X.fillRect(0,0,640,44);X.fillStyle='#fff';X.font='bold 19px sans-serif';X.textAlign='left';X.textBaseline='middle';
+  X.fillText(name+(c?' · '+(WNAME[c.w]||''):''),16,22);X.textAlign='right';X.fillText(deck.length?`${i+1}/${deck.length}${paused?' ⏸':''}`:'',624,22);
+  if(!c){block('카드가 없어요',60,280,26,'#5b6475','bold');return}
+  const el=(performance.now()-t0)/1000,showB=!c.b||el>=per*0.5;
+  if(c.b){block(c.a,56,showB?170:280,c.a.length<20?40:28,'#1d2433','bold');if(showB)block(c.b,236,110,c.b.length<20?34:24,'#c2410c','bold');}
+  else block(c.a,56,290,30,'#1d2433','bold');
+  X.fillStyle='#e3e6ec';X.fillRect(0,354,640,6);X.fillStyle='#1f5f8b';X.fillRect(0,354,640*Math.min(1,el/per),6)}
+ function go(d){if(!deck.length)return;i=(i+d+deck.length)%deck.length;t0=performance.now();draw()}
+ function loop(){if(!paused&&(performance.now()-t0)/1000>=per)go(1);else draw()}
+ function ensure(){if(started)return;started=true;draw();
+  try{V.srcObject=C.captureStream(10)}catch(e){V.srcObject=null}
+  V.play().catch(()=>{});tick=setInterval(loop,250);
+  if('mediaSession' in navigator){const ms=navigator.mediaSession;
+   const h={nexttrack:()=>go(1),previoustrack:()=>go(-1),play:()=>{paused=false;t0=performance.now();V.play()},pause:()=>{paused=true;draw()}};
+   for(const k in h)try{ms.setActionHandler(k,h[k])}catch(e){}}}
+ function build(){const d=sh.querySelector('#pipDeck').value,w=sh.querySelector('#pipWeek').value;per=+sh.querySelector('#pipSec').value;
+  name=DECKS[d].n;deck=shuf(DECKS[d].make(w));i=0;t0=performance.now();paused=false;
+  sh.querySelector('#pipInfo').textContent=`${deck.length}장 · 한 장에 ${per}초`;draw()}
+ const sh=document.createElement('div');sh.id='pipSheet';sh.hidden=true;
+ sh.innerHTML=`<h3>PIP 모드 — 작은 창으로 띄워 놓고 외우기</h3><div class="sub">다른 앱·영상을 보면서도 카드가 계속 넘어가요. 앞면 → 절반 시간 뒤 정답.</div>
+  <label>무엇을 띄울까요</label><select id="pipDeck">${Object.entries(DECKS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select>
+  <div class="row" style="gap:10px"><div style="flex:1"><label>범위</label><select id="pipWeek"><option value="all">전체</option>${[1,2,3,4,5,6,7].map(w=>`<option value="${w}">${WNAME[w]}</option>`).join('')}</select></div>
+  <div style="flex:1"><label>넘기는 속도</label><select id="pipSec"><option value="6">6초</option><option value="10" selected>10초</option><option value="15">15초</option><option value="20">20초</option></select></div></div>
+  <canvas></canvas><div class="sub" id="pipInfo" style="margin-top:4px"></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="pipGo">PIP 시작</button><button class="btn ghost small" id="pipPrev">◀</button><button class="btn ghost small" id="pipNext">▶</button><button class="btn ghost small" id="pipX" style="margin-left:auto">닫기</button></div>`;
+ document.body.appendChild(sh);
+ const PV=sh.querySelector('canvas');PV.width=640;PV.height=360;const PX=PV.getContext('2d');
+ setInterval(()=>{if(!sh.hidden)PX.drawImage(C,0,0)},250);
+ sh.querySelectorAll('select').forEach(s=>s.onchange=build);
+ sh.querySelector('#pipPrev').onclick=()=>go(-1);sh.querySelector('#pipNext').onclick=()=>go(1);
+ sh.querySelector('#pipX').onclick=()=>{sh.hidden=true};
+ sh.querySelector('#pipGo').onclick=()=>{ensure();
+  try{
+   if(document.pictureInPictureEnabled&&V.requestPictureInPicture){
+    const req=()=>V.requestPictureInPicture().then(()=>{sh.hidden=true}).catch(e=>note('PIP를 열지 못했어요: '+e.message));
+    if(V.readyState>=1)req();else V.addEventListener('loadedmetadata',req,{once:true});
+   }else if(V.webkitSupportsPresentationMode&&V.webkitSupportsPresentationMode('picture-in-picture')){V.webkitSetPresentationMode('picture-in-picture');sh.hidden=true}
+   else note('이 브라우저는 PIP를 지원하지 않아요. 크롬·엣지·사파리 최신 버전에서 열어 주세요.');
+  }catch(e){note('PIP를 열지 못했어요: '+e.message)}};
+ V.addEventListener('leavepictureinpicture',()=>{});
+ const b=document.createElement('button');b.className='pipb';b.textContent='📌 PIP';b.title='작은 창으로 암기 카드 띄우기';
+ document.querySelector('header').appendChild(b);
+ b.onclick=()=>{sh.hidden=!sh.hidden;if(!sh.hidden){if(!deck.length)build();ensure()}};
+}
+// ===== 긴 목록의 " / " 를 모바일에서 줄바꿈 =====
+function splitSl(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
+ const p=n.parentElement;if(!p||!p.closest('ul.pts li,details li')||p.closest('.sl,.en,table'))return NodeFilter.FILTER_REJECT;
+ return / \/ /.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+ const L=[];while(w.nextNode())L.push(w.currentNode);
+ L.forEach(n=>{const f=document.createDocumentFragment();n.nodeValue.split(' / ').forEach((s,i)=>{if(i){const sp=document.createElement('span');sp.className='sl';sp.textContent=' / ';f.appendChild(sp)}f.appendChild(document.createTextNode(s))});n.parentNode.replaceChild(f,n)})}
+{const _rw=renderWeeks;renderWeeks=function(w){_rw(w);splitSl(document.getElementById('weekBody'))};
+ const _re=renderES;renderES=function(){_re();splitSl(document.getElementById('esList'))};
+ ['t-points','t-prof','weekBody','esList'].forEach(id=>splitSl(document.getElementById(id)));}
 // ===== 영어 용어 발음 메모 (누르면 한글 발음 + 소리) =====
 {
  const keys=Object.keys(PRON).sort((a,b)=>b.length-a.length);
