@@ -1516,7 +1516,7 @@ document.querySelectorAll('main table').forEach(t=>{if(t.closest('#history')||t.
   name=DECKS[d].n;deck=shuf(DECKS[d].make(w));i=0;t0=performance.now();paused=false;
   sh.querySelector('#pipInfo').textContent=`${deck.length}장 · 한 장에 ${per}초`;draw()}
  const sh=document.createElement('div');sh.id='pipSheet';sh.hidden=true;
- sh.innerHTML=`<h3>PIP 모드 — 작은 창으로 띄워 놓고 외우기</h3><div class="sub">다른 앱·영상을 보면서도 카드가 계속 넘어가요. 앞면 → 절반 시간 뒤 정답.</div>
+ sh.innerHTML=`<h3>카드 영상 PIP (폰용 대체)</h3><div class="sub">이 브라우저는 사이트 자체를 작은 창으로 못 띄워서, 암기 카드를 영상으로 만들어 PIP로 띄워요. 앞면 → 절반 시간 뒤 정답.</div>
   <label>무엇을 띄울까요</label><select id="pipDeck">${Object.entries(DECKS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select>
   <div class="row" style="gap:10px"><div style="flex:1"><label>범위</label><select id="pipWeek"><option value="all">전체</option>${[1,2,3,4,5,6,7].map(w=>`<option value="${w}">${WNAME[w]}</option>`).join('')}</select></div>
   <div style="flex:1"><label>넘기는 속도</label><select id="pipSec"><option value="6">6초</option><option value="10" selected>10초</option><option value="15">15초</option><option value="20">20초</option></select></div></div>
@@ -1558,9 +1558,28 @@ document.querySelectorAll('main table').forEach(t=>{if(t.closest('#history')||t.
    else note('이 브라우저는 PIP를 지원하지 않아요. PC는 크롬·엣지 최신 버전에서 열어 주세요. 폰은 위 미리보기 영상을 길게 누르거나 전체화면에서 PIP 버튼을 눌러 보세요.');
   }catch(e){note('PIP를 열지 못했어요: '+e.message)}};
  V.addEventListener('leavepictureinpicture',()=>{});
- const b=document.createElement('button');b.className='pipb';b.textContent='📌 PIP';b.title='작은 창으로 암기 카드 띄우기';
- document.querySelector('header').appendChild(b);
- b.onclick=()=>{sh.hidden=!sh.hidden;if(!sh.hidden){if(!deck.length)build();ensure()}};
+ const b=document.createElement('button');b.className='pipb';b.textContent='📌 PIP';b.title='사이트를 작은 창(항상 위)으로 띄우기';
+ const inPip=new URLSearchParams(location.search).has('pip');
+ if(!inPip)document.querySelector('header').appendChild(b);
+ // 사이트 전체를 작은 창(항상 위)으로: PC 크롬·엣지의 문서 PIP 안에 이 사이트를 그대로 띄움
+ let sitePip=null;
+ b.onclick=async()=>{
+  if(window.documentPictureInPicture){
+   if(sitePip){sitePip.focus();return}
+   try{
+    const w=await documentPictureInPicture.requestWindow({width:420,height:720});sitePip=w;
+    w.document.title='컨설팅방법론 기말 대비';
+    w.document.body.style.cssText='margin:0;height:100vh;overflow:hidden';
+    const f=w.document.createElement('iframe');
+    const u=new URL(location.href);u.searchParams.set('pip','1');u.hash='';
+    f.src=u.href;f.style.cssText='border:0;width:100%;height:100%;display:block';
+    w.document.body.appendChild(f);
+    w.addEventListener('pagehide',()=>{sitePip=null});
+   }catch(e){note('PIP 창을 열지 못했어요: '+e.message)}
+   return}
+  // 문서 PIP가 없는 브라우저(아이폰 등): 사이트를 띄울 수 없어 카드 영상 PIP로 대신
+  note('이 브라우저는 사이트 자체를 작은 창으로 띄우는 기능이 없어요. 대신 카드 영상 PIP를 쓸 수 있어요.');
+  sh.hidden=!sh.hidden;if(!sh.hidden){if(!deck.length)build();ensure()}};
 }
 // ===== 긴 목록의 " / " 를 모바일에서 줄바꿈 =====
 function splitSl(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
