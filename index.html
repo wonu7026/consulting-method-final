@@ -63,6 +63,14 @@ th{background:var(--brand2)}
 .prog{height:8px;background:var(--line);border-radius:999px;overflow:hidden;margin-top:6px}
 .prog div{height:100%;background:var(--brand)}
 .sticky-sub{position:sticky;bottom:12px;text-align:center;margin-top:20px}
+#quizRun.onemode .secttl,#quizRun.onemode .q:not(.cur){display:none}
+#quizRun.onemode .q.cur{padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+#quizRun.onemode .qh{font-size:18px}
+.onebar{margin:0 0 12px}.onetop{display:flex;gap:12px;align-items:baseline;margin-bottom:6px;font-size:14px;color:var(--sub,#667)}
+.onetop #oneType{font-weight:700;color:var(--brand)}.onetop #oneScore{margin-left:auto;font-weight:600}
+.qnav{text-align:right;margin-top:12px}.qnav .btn{min-width:150px;padding:10px 18px;font-size:15px}
+.fbe{margin-top:6px;line-height:1.55}
+label.onepick{display:block;margin:0 0 12px;padding:10px 12px;background:#f4f8fc;border-radius:8px}
 .hide{display:none}
 label.ck{font-size:14px;color:var(--sub);display:inline-flex;gap:6px;align-items:center}
 select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:14px}
@@ -337,6 +345,7 @@ header h1{padding-right:84px}
  <div id="quizSetup">
   <div class="card">
    <h2>퀴즈 모드</h2>
+   <label class="ck onepick"><input type="checkbox" id="oneMode" checked onchange="S.one=this.checked;save()"> <b>한 문제씩 풀기</b> <span class="sub">— 답하면 바로 정답·해설을 보여 주고 ‘다음 문제’로 넘어가요 (끄면 한 번에 다 풀고 제출)</span></label>
    <div class="grid">
     <div class="stat"><b>실전 세트</b><div class="sub">객관식 35 · 주관식 10 · 서술형 5<br>주차별 골고루, 안 나온 문제 우선</div><br><button class="btn" onclick="startSet('exam')">실전 세트 시작</button></div>
     <div class="stat"><b>유형별</b><div class="sub">한 유형만 몰아서</div>
@@ -1177,51 +1186,88 @@ function startSet(mode){
  // 객관식 보기 섞기
  const order={};sets.mc.forEach(id=>order[id]=shuf([0,1,2,3]));
  const over={mc:[],sa:[],es:[]};if(mode==='var')over.mc=OVER.mv.slice();else if(mode!=='wrong')for(const t in sets)if(sets[t].length)over[t]=OVER[t].slice();
- RUN={mode,sets,order,ans:{},done:false,over};
+ RUN={mode,sets,order,ans:{},done:false,over,one:S.one!==false};
  renderRun();
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function renderRun(){
  document.getElementById('quizSetup').classList.add('hide');
  const el=document.getElementById('quizRun');el.classList.remove('hide');
- const R=RUN;let h=`<div class="card row" style="justify-content:space-between"><div><b>${R.mode==='exam'?'실전 세트':R.mode==='wrong'?'오답 재출제':R.mode==='var'?'기출변형':'유형별 풀이'}</b> <span class="sub">객관식 ${R.sets.mc.length} · 주관식 ${R.sets.sa.length} · 서술형 ${R.sets.es.length}</span></div><button class="btn ghost small" onclick="quitRun()">그만두기</button></div>`;
+ const R=RUN;R.res=R.res||{};R.list=[...R.sets.mc,...R.sets.sa,...R.sets.es];R.idx=0;
+ let h=`<div class="card row" style="justify-content:space-between"><div><b>${R.mode==='exam'?'실전 세트':R.mode==='wrong'?'오답 재출제':R.mode==='var'?'기출변형':R.mode==='week'?'주차별 풀이':'유형별 풀이'}</b> <span class="sub">객관식 ${R.sets.mc.length} · 주관식 ${R.sets.sa.length} · 서술형 ${R.sets.es.length}</span></div><button class="btn ghost small" onclick="quitRun()">그만두기</button></div><div id="resBox"></div>`;
+ if(R.one)h+=`<div class="onebar"><div class="onetop"><span id="oneType"></span><span id="oneCnt"></span><span id="oneScore"></span></div><div class="prog"><div id="oneProg"></div></div></div>`;
+ const nav=id=>R.one?`<div class="qnav"><button class="btn" onclick="checkOne()">${Q[id].t==='mc'?'모르겠음 · 정답 보기':'정답 확인'}</button></div>`:'';
  let no=0;
- if(R.sets.mc.length){h+=`<div class="secttl">객관식</div>`;R.sets.mc.forEach(id=>{const q=Q[id];no++;h+=`<div class="q" id="q-${id}"><div class="meta">${WNAME[q.w]} ${q.v?'<span class="pill var">기출변형</span>':''} ${q.s?'<span class="pill star">★예상문제</span>':''}</div><div class="qh">${no}. ${esc(q.q)}</div>`+R.order[id].map((oi,k)=>`<label class="opt" data-oi="${oi}"><input type="radio" name="r-${id}" value="${oi}" onchange="RUN.ans['${id}']=${oi}">${'①②③④'[k]} ${esc(q.o[oi])}</label>`).join('')+`<div class="fbx"></div></div>`})}
- if(R.sets.sa.length){h+=`<div class="secttl">주관식 (띄어쓰기 없이)</div>`;R.sets.sa.forEach(id=>{const q=Q[id];no++;h+=`<div class="q" id="q-${id}"><div class="meta">${WNAME[q.w]} ${q.s?'<span class="pill star">★예상문제</span>':''}</div><div class="qh">${no}. ${esc(q.q)}</div><input class="sa" oninput="RUN.ans['${id}']=this.value" placeholder="정답 입력"><div class="fbx"></div></div>`})}
- if(R.sets.es.length){h+=`<div class="secttl">서술형 (3~5줄)</div>`;R.sets.es.forEach(id=>{const q=Q[id];no++;h+=`<div class="q" id="q-${id}"><div class="meta">${WNAME[q.w]} ${q.s?'<span class="pill star">★예상문제</span>':''}</div><div class="qh">${no}. ${esc(q.q)}</div><textarea oninput="RUN.ans['${id}']=this.value" placeholder="답안을 작성하세요"></textarea><div class="fbx"></div></div>`})}
- h+=`<div class="sticky-sub" id="subBar"><button class="btn" onclick="grade()">제출하고 채점하기</button></div>`;
- el.innerHTML=h;window.scrollTo(0,0);
+ if(R.sets.mc.length){h+=`<div class="secttl">객관식</div>`;R.sets.mc.forEach(id=>{const q=Q[id];no++;h+=`<div class="q" id="q-${id}"><div class="meta">${WNAME[q.w]} ${q.v?'<span class="pill var">기출변형</span>':''} ${q.s?'<span class="pill star">★예상문제</span>':''}</div><div class="qh">${no}. ${esc(q.q)}</div>`+R.order[id].map((oi,k)=>`<label class="opt" data-oi="${oi}"><input type="radio" name="r-${id}" value="${oi}" onchange="RUN.ans['${id}']=${oi};if(RUN.one)checkOne()">${'①②③④'[k]} ${esc(q.o[oi])}</label>`).join('')+`<div class="fbx"></div>${nav(id)}</div>`})}
+ if(R.sets.sa.length){h+=`<div class="secttl">주관식 (띄어쓰기 없이)</div>`;R.sets.sa.forEach(id=>{const q=Q[id];no++;h+=`<div class="q" id="q-${id}"><div class="meta">${WNAME[q.w]} ${q.s?'<span class="pill star">★예상문제</span>':''}</div><div class="qh">${no}. ${esc(q.q)}</div><input class="sa" oninput="RUN.ans['${id}']=this.value" onkeydown="if(event.key==='Enter'&&RUN.one&&!event.isComposing){event.preventDefault();checkOne()}" placeholder="정답 입력${R.one?' 후 Enter':''}"><div class="fbx"></div>${nav(id)}</div>`})}
+ if(R.sets.es.length){h+=`<div class="secttl">서술형 (3~5줄)</div>`;R.sets.es.forEach(id=>{const q=Q[id];no++;h+=`<div class="q" id="q-${id}"><div class="meta">${WNAME[q.w]} ${q.s?'<span class="pill star">★예상문제</span>':''}</div><div class="qh">${no}. ${esc(q.q)}</div><textarea oninput="RUN.ans['${id}']=this.value" placeholder="답안을 작성하세요"></textarea><div class="fbx"></div>${nav(id)}</div>`})}
+ if(!R.one)h+=`<div class="sticky-sub" id="subBar"><button class="btn" onclick="grade()">제출하고 채점하기</button></div>`;
+ el.innerHTML=h;el.classList.toggle('onemode',!!R.one);
+ if(R.one)showOne();else window.scrollTo(0,0);
 }
+// ---- 한 문제씩
+function showOne(){const R=RUN,id=R.list[R.idx];
+ document.querySelectorAll('#quizRun .q').forEach(b=>b.classList.toggle('cur',b.id==='q-'+id));
+ document.getElementById('oneType').textContent=TN[Q[id].t];
+ document.getElementById('oneCnt').textContent=`${R.idx+1} / ${R.list.length}`;
+ const done=Object.keys(R.res).length,ok=Object.values(R.res).filter(Boolean).length;
+ document.getElementById('oneScore').textContent=done?`맞힘 ${ok} / ${done}`:'';
+ document.getElementById('oneProg').style.width=(R.idx/R.list.length*100)+'%';
+ window.scrollTo(0,0);
+ const f=document.querySelector(`#q-${id} input.sa,#q-${id} textarea`);if(f&&!f.disabled&&matchMedia('(hover:hover)').matches)f.focus();
+}
+function checkOne(){const R=RUN;if(!R||R.done)return;const id=R.list[R.idx];
+ if(R.res[id]!==undefined){nextOne();return}
+ if(Q[id].t==='es'&&!(R.ans[id]||'').trim()&&!confirm('아직 아무것도 안 썼어요. 모범답안을 볼까요?'))return;
+ gradeOne(id);
+ const box=document.getElementById('q-'+id),last=R.idx===R.list.length-1;
+ const b=box.querySelector('.qnav button');b.textContent=last?'결과 보기':'다음 문제 →';
+ const done=Object.keys(R.res).length,ok=Object.values(R.res).filter(Boolean).length;
+ document.getElementById('oneScore').textContent=`맞힘 ${ok} / ${done}`;
+ if(Q[id].t!=='es')b.focus({preventScroll:true});
+ box.querySelector('.fbx').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function nextOne(){const R=RUN;if(R.idx<R.list.length-1){R.idx++;showOne();return}
+ document.querySelectorAll('#quizRun .qnav').forEach(n=>n.remove());
+ document.getElementById('quizRun').classList.remove('onemode');document.querySelector('#quizRun .onebar').remove();
+ grade()}
 const norm=s=>String(s||'').toLowerCase().replace(/[\s\-–_.·,()]/g,'');
-function grade(){
- const R=RUN;if(R.done)return;R.done=true;R.res={};
- let sc={mc:[0,R.sets.mc.length],sa:[0,R.sets.sa.length],es:[0,R.sets.es.length]};
- R.sets.mc.forEach(id=>{const q=Q[id];const ok=R.ans[id]===q.a;R.res[id]=ok;if(ok)sc.mc[0]++;
-  const box=document.getElementById('q-'+id);box.querySelectorAll('.opt').forEach(l=>{const oi=+l.dataset.oi;if(oi===q.a)l.classList.add('ok');else if(oi===R.ans[id])l.classList.add('bad');l.querySelector('input').disabled=true});
+// 한 문제 채점 + 정답·해설 표시 (오답노트 바로 반영)
+function gradeOne(id){const R=RUN,q=Q[id],box=document.getElementById('q-'+id);let ok;
+ if(q.t==='mc'){ok=R.ans[id]===q.a;
+  box.querySelectorAll('.opt').forEach(l=>{const oi=+l.dataset.oi;if(oi===q.a)l.classList.add('ok');else if(oi===R.ans[id])l.classList.add('bad');l.querySelector('input').disabled=true});
   const kNo=R.order[id].indexOf(q.a);
-  box.querySelector('.fbx').innerHTML=`<div class="fb ${ok?'ok':'bad'}">${ok?'정답':'오답'} — 정답 ${'①②③④'[kNo]}${q.e?'<br>'+esc(q.e):''}</div>`});
- R.sets.sa.forEach(id=>{const q=Q[id];const ok=q.a.some(a=>norm(a)===norm(R.ans[id]));R.res[id]=ok;if(ok)sc.sa[0]++;
-  const box=document.getElementById('q-'+id);box.querySelector('input').disabled=true;
-  box.querySelector('.fbx').innerHTML=`<div class="fb ${ok?'ok':'bad'}">${ok?'정답':'오답'} — 정답: <b>${esc(q.a[0])}</b>${q.e?'<br>'+esc(q.e):''}${ok?'':` <button class="btn ghost small" onclick="override('${id}',this)">내 답도 맞음(정정)</button>`}</div>`});
- R.sets.es.forEach(id=>{const q=Q[id];const txt=norm(R.ans[id]);const box=document.getElementById('q-'+id);box.querySelector('textarea').disabled=true;
+  box.querySelector('.fbx').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><b>${ok?'⭕ 정답':R.ans[id]===undefined?'정답 공개':'❌ 오답'}</b> — 정답 ${'①②③④'[kNo]} ${esc(q.o[q.a])}${q.e?'<div class="fbe">💡 '+esc(q.e)+'</div>':''}</div>`}
+ else if(q.t==='sa'){ok=q.a.some(a=>norm(a)===norm(R.ans[id]));box.querySelector('input').disabled=true;
+  box.querySelector('.fbx').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><b>${ok?'⭕ 정답':'❌ 오답'}</b> — 정답: <b>${esc(q.a[0])}</b>${q.a.length>1?` <span class="sub">(인정: ${q.a.slice(1).map(esc).join(', ')})</span>`:''}${q.e?'<div class="fbe">💡 '+esc(q.e)+'</div>':''}${ok?'':` <button class="btn ghost small" onclick="override('${id}',this)">내 답도 맞음(정정)</button>`}</div>`}
+ else{const txt=norm(R.ans[id]);box.querySelector('textarea').disabled=true;
   const kws=q.k.map(k=>`<span class="kw ${txt.includes(norm(k))?'hit':'miss'}">${esc(k)}</span>`).join('');
   const hits=q.k.filter(k=>txt.includes(norm(k))).length;
   box.querySelector('.fbx').innerHTML=`<div class="fb" style="background:#f4f6fa"><b>키워드</b> (${hits}/${q.k.length}) ${kws}<br><b>모범답안</b><ul>${q.m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="row"><span class="sub">자가 채점:</span><button class="btn small" onclick="selfMark('${id}',true,this)">충분히 썼다</button><button class="btn ghost small" onclick="selfMark('${id}',false,this)">부족하다(오답노트)</button></div></div>`;
-  R.res[id]=hits>=Math.ceil(q.k.length*0.6);if(R.res[id])sc.es[0]++});
- // 오답노트 / 출제기록
- for(const id in R.res)applyRes(id,R.res[id]);
+  ok=hits>=Math.ceil(q.k.length*0.6)}
+ R.res[id]=ok;applyRes(id,ok);save();return ok}
+function grade(){
+ const R=RUN;if(R.done)return;R.res=R.res||{};
+ R.list.forEach(id=>{if(R.res[id]===undefined)gradeOne(id)});R.done=true;
+ const sc={};for(const t of ['mc','sa','es'])sc[t]=[R.sets[t].filter(id=>R.res[id]).length,R.sets[t].length];
  if(R.mode==='exam'||R.mode==='type')for(const t of ['mc','sa','es'])if(R.sets[t].length)markSeen(t,R.sets[t],R.over[t]);
  if(R.mode==='var')markSeen('mv',R.sets.mc,R.over.mc);
  R.sc=sc;
  S.hist.unshift({d:new Date().toLocaleString('ko-KR'),m:R.mode,sc});S.hist=S.hist.slice(0,30);save();
  const tot=sc.mc[0]+sc.sa[0],den=sc.mc[1]+sc.sa[1];
- document.getElementById('subBar').innerHTML=`<div class="card" style="text-align:left"><h2>결과</h2><div class="grid">${['mc','sa','es'].filter(t=>sc[t][1]).map(t=>`<div class="stat">${TN[t]}<br><b>${sc[t][0]}</b> / ${sc[t][1]}</div>`).join('')}</div>${den?`<p>객관식+주관식 정답률 <b>${Math.round(tot/den*100)}%</b></p>`:''}<p class="sub">서술형은 키워드 60% 이상이면 일단 통과로 계산되며, 자가 채점 버튼으로 바꿀 수 있습니다. 틀린 문제는 오답노트에 저장됐습니다.</p><div class="row"><button class="btn" onclick="quitRun()">퀴즈 홈으로</button>${R.mode==='week'?'':`<button class="btn ghost" onclick="startSet('${R.mode}')">같은 모드로 새 세트</button>`}</div></div>`;
+ const sb=document.getElementById('subBar');if(sb)sb.remove();
+ document.getElementById('resBox').innerHTML=`<div class="card" style="text-align:left"><h2>결과</h2><div class="grid">${['mc','sa','es'].filter(t=>sc[t][1]).map(t=>`<div class="stat">${TN[t]}<br><b>${sc[t][0]}</b> / ${sc[t][1]}</div>`).join('')}</div>${den?`<p>객관식+주관식 정답률 <b>${Math.round(tot/den*100)}%</b></p>`:''}<p class="sub">아래에서 전체 문제와 해설을 다시 볼 수 있어요. 서술형은 키워드 60% 이상이면 일단 통과로 계산되며, 자가 채점 버튼으로 바꿀 수 있습니다. 틀린 문제는 오답노트에 저장됐습니다.</p><div class="row"><button class="btn" onclick="quitRun()">퀴즈 홈으로</button>${R.mode==='week'?'':`<button class="btn ghost" onclick="startSet('${R.mode}')">같은 모드로 새 세트</button>`}</div></div>`;
  window.scrollTo(0,0);
 }
 function applyRes(id,ok){if(ok)delete S.wrong[id];else S.wrong[id]=(S.wrong[id]||0)+1}
-function override(id,b){applyRes(id,true);save();b.outerHTML='<span class="pill">정답 처리됨</span>'}
-function selfMark(id,ok,b){applyRes(id,ok);save();b.parentNode.innerHTML=`<span class="pill">${ok?'통과 처리':'오답노트에 추가'}</span>`}
-function quitRun(){RUN=null;document.getElementById('quizRun').classList.add('hide');document.getElementById('quizSetup').classList.remove('hide');renderProg();window.scrollTo(0,0)}
+function override(id,b){applyRes(id,true);if(RUN&&RUN.res)RUN.res[id]=true;save();b.outerHTML='<span class="pill">정답 처리됨</span>'}
+function selfMark(id,ok,b){applyRes(id,ok);if(RUN&&RUN.res)RUN.res[id]=ok;save();b.parentNode.innerHTML=`<span class="pill">${ok?'통과 처리':'오답노트에 추가'}</span>`}
+function quitRun(){
+ // 한 문제씩 풀다 그만두면: 푼 문제까지는 출제된 것으로 기록
+ const R=RUN;if(R&&!R.done&&R.res){const did=id=>R.res[id]!==undefined;
+  if(R.mode==='exam'||R.mode==='type')for(const t of ['mc','sa','es']){const d=R.sets[t].filter(did);if(d.length)markSeen(t,d,R.over[t])}
+  if(R.mode==='var'){const d=R.sets.mc.filter(did);if(d.length)markSeen('mv',d,R.over.mc)}save()}
+ RUN=null;document.getElementById('quizRun').classList.add('hide');document.getElementById('quizSetup').classList.remove('hide');renderProg();window.scrollTo(0,0)}
 function progHTML(){
  return ['mc','sa','es'].map(t=>{const n=ALL[t].length,s=S.seen[t].length;const st=ALL[t].filter(i=>Q[i].s).length;
   return `<div style="margin:8px 0"><b>${TN[t]}</b> <span class="sub">${S.cycle[t]}회차 · ${s}/${n} 출제됨 (★예상 ${st}개 포함) · 남은 ${n-s}</span><div class="prog"><div style="width:${s/n*100}%"></div></div></div>`}).join('')
@@ -1231,6 +1277,7 @@ function progHTML(){
 function renderProg(){
  document.getElementById('homeProg').innerHTML=progHTML();
  document.getElementById('varN').textContent=ALL.mv.length;
+ document.getElementById('oneMode').checked=S.one!==false;
  document.getElementById('quizProg').innerHTML=progHTML();
  const wc=Object.keys(S.wrong).filter(i=>Q[i]);const by={mc:0,sa:0,es:0};wc.forEach(i=>by[Q[i].t]++);
  document.getElementById('wrongCnt').textContent=`현재 오답 ${wc.length}개 (객관식 ${by.mc} · 주관식 ${by.sa} · 서술형 ${by.es})`;
@@ -1247,7 +1294,7 @@ function renderWeeks(w){
 function weekQuiz(w){
  const sets={mc:shuf(ALL.mc.filter(i=>Q[i].w===w)),sa:shuf(ALL.sa.filter(i=>Q[i].w===w)),es:shuf(ALL.es.filter(i=>Q[i].w===w))};
  const order={};sets.mc.forEach(id=>order[id]=shuf([0,1,2,3]));
- RUN={mode:'week',sets,order,ans:{},done:false};tab('quiz');renderRun();
+ RUN={mode:'week',sets,order,ans:{},done:false,one:S.one!==false};tab('quiz');renderRun();
 }
 function renderES(){
  document.getElementById('esList').innerHTML=ES.map((r,i)=>`<div class="q"><div class="meta">${WNAME[r[1]]} ${r[5]?'<span class="pill star">★예상문제</span>':'<span class="pill">핵심</span>'}</div><div class="qh">${i+1}. ${esc(r[2])}</div><details><summary>모범답안 보기</summary><ul>${r[3].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div>${r[4].map(k=>`<span class="kw">${esc(k)}</span>`).join('')}</div></details></div>`).join('');
