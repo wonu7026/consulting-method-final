@@ -1520,21 +1520,42 @@ document.querySelectorAll('main table').forEach(t=>{if(t.closest('#history')||t.
   <label>무엇을 띄울까요</label><select id="pipDeck">${Object.entries(DECKS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select>
   <div class="row" style="gap:10px"><div style="flex:1"><label>범위</label><select id="pipWeek"><option value="all">전체</option>${[1,2,3,4,5,6,7].map(w=>`<option value="${w}">${WNAME[w]}</option>`).join('')}</select></div>
   <div style="flex:1"><label>넘기는 속도</label><select id="pipSec"><option value="6">6초</option><option value="10" selected>10초</option><option value="15">15초</option><option value="20">20초</option></select></div></div>
-  <canvas></canvas><div class="sub" id="pipInfo" style="margin-top:4px"></div>
+  <div id="pipV"></div><div class="sub" id="pipInfo" style="margin-top:4px"></div>
   <div class="row" style="margin-top:10px"><button class="btn" id="pipGo">PIP 시작</button><button class="btn ghost small" id="pipPrev">◀</button><button class="btn ghost small" id="pipNext">▶</button><button class="btn ghost small" id="pipX" style="margin-left:auto">닫기</button></div>`;
  document.body.appendChild(sh);
- const PV=sh.querySelector('canvas');PV.width=640;PV.height=360;const PX=PV.getContext('2d');
- setInterval(()=>{if(!sh.hidden)PX.drawImage(C,0,0)},250);
+ // 미리보기 = 실제로 재생 중인 영상 (PIP로 넘길 그 영상)
+ V.style.cssText='width:100%;aspect-ratio:16/9;border-radius:8px;border:1px solid var(--line);margin-top:10px;display:block;background:#fff';
+ sh.querySelector('#pipV').appendChild(V);
+ if(!window.documentPictureInPicture)V.controls=true; // 폰: 영상의 기본 PIP 버튼도 쓸 수 있게
  sh.querySelectorAll('select').forEach(s=>s.onchange=build);
  sh.querySelector('#pipPrev').onclick=()=>go(-1);sh.querySelector('#pipNext').onclick=()=>go(1);
  sh.querySelector('#pipX').onclick=()=>{sh.hidden=true};
+ // PC 크롬·엣지: 화면 맨 위에 떠 있는 작은 창(문서 PIP) — 버튼으로 넘기기·멈추기 가능
+ let dpw=null;
+ async function openDocPip(){
+  if(dpw){dpw.focus();return}
+  const w=await documentPictureInPicture.requestWindow({width:440,height:300});dpw=w;
+  const d=w.document;d.title='암기 카드';
+  d.body.style.cssText='margin:0;background:#f6f7f9;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;display:flex;flex-direction:column;height:100vh';
+  d.body.innerHTML=`<canvas width="640" height="360" style="width:100%;flex:1;min-height:0;object-fit:contain;display:block"></canvas>
+   <div style="display:flex;gap:6px;justify-content:center;padding:6px">${['◀ 이전','⏸ 멈춤','다음 ▶'].map((t,k)=>`<button data-k="${k}" style="font:inherit;font-size:14px;padding:5px 12px;border:1px solid #1f5f8b;background:#fff;color:#1f5f8b;border-radius:999px;cursor:pointer">${t}</button>`).join('')}</div>`;
+  const cv=d.querySelector('canvas').getContext('2d');
+  const bs=d.querySelectorAll('button');
+  bs[0].onclick=()=>go(-1);bs[2].onclick=()=>go(1);
+  bs[1].onclick=()=>{paused=!paused;if(!paused)t0=performance.now();bs[1].textContent=paused?'▶ 계속':'⏸ 멈춤';draw()};
+  // 작은 창 쪽 타이머로 돌려서, 원래 탭이 뒤로 가도 느려지지 않게
+  const iv=w.setInterval(()=>{loop();cv.drawImage(C,0,0)},250);
+  w.addEventListener('pagehide',()=>{w.clearInterval(iv);dpw=null});
+  sh.hidden=true;
+ }
  sh.querySelector('#pipGo').onclick=()=>{ensure();
   try{
-   if(document.pictureInPictureEnabled&&V.requestPictureInPicture){
+   if(window.documentPictureInPicture){openDocPip().catch(e=>note('PIP 창을 열지 못했어요: '+e.message))}
+   else if(document.pictureInPictureEnabled&&V.requestPictureInPicture){
     const req=()=>V.requestPictureInPicture().then(()=>{sh.hidden=true}).catch(e=>note('PIP를 열지 못했어요: '+e.message));
     if(V.readyState>=1)req();else V.addEventListener('loadedmetadata',req,{once:true});
-   }else if(V.webkitSupportsPresentationMode&&V.webkitSupportsPresentationMode('picture-in-picture')){V.webkitSetPresentationMode('picture-in-picture');sh.hidden=true}
-   else note('이 브라우저는 PIP를 지원하지 않아요. 크롬·엣지·사파리 최신 버전에서 열어 주세요.');
+   }else if(V.webkitSupportsPresentationMode&&V.webkitSupportsPresentationMode('picture-in-picture')){V.webkitSetPresentationMode('picture-in-picture')}
+   else note('이 브라우저는 PIP를 지원하지 않아요. PC는 크롬·엣지 최신 버전에서 열어 주세요. 폰은 위 미리보기 영상을 길게 누르거나 전체화면에서 PIP 버튼을 눌러 보세요.');
   }catch(e){note('PIP를 열지 못했어요: '+e.message)}};
  V.addEventListener('leavepictureinpicture',()=>{});
  const b=document.createElement('button');b.className='pipb';b.textContent='📌 PIP';b.title='작은 창으로 암기 카드 띄우기';
